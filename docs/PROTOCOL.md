@@ -1,6 +1,6 @@
 # 小米家庭音响（MiBar / 小米电视2 配套音箱）GAIA 控制协议
 
-> 适用设备：小米电视 2 配套的「小米家庭音响」（MiBar / 小米音响 / mibar 音箱），原版 Android App 为 `com.xiaomi.mitv.soundbarapp` v1.1.1。
+> 适用设备：小米电视 2 配套的「小米家庭音响」（MiBar / 小米音响 / mibar 音箱，参考型号 `MDZ-13-DA`），原版 Android App 为 `com.xiaomi.mitv.soundbarapp` v1.1.1。
 > 本文档由 opmibar 项目逆向整理并**在真机（小米家庭音响，固件 v5.1.2，MAC `10:48:B1:57:09:EF`）上逐条实测验证**。
 > 方便任何人用任意语言重新实现客户端。
 >
