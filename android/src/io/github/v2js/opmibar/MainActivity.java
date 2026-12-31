@@ -44,6 +44,9 @@ public class MainActivity extends Activity {
     private OutputStream out;
     private volatile boolean running;
     private DeviceRefreshReceiver devReceiver;
+    private volatile boolean uiVisible;          // 界面是否在前台（onStart~onStop）
+    private boolean autoReconnectPending;        // 退到后台时断开过，回前台要自动重连
+    private final Object connLock = new Object();
 
     OutputStream getOut() { return out; }
 
@@ -85,10 +88,42 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        synchronized (connLock) { uiVisible = true; }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // 工具类应用：退到后台不常驻，主动断开 GAIA（蓝牙 RFCOMM 同一时间只允许一个客户端占用，
+        // 不断开的话会占住连接，导致电脑端/另一台手机连不上音响）；回到前台会自动重连。
+        boolean had;
+        synchronized (connLock) {
+            uiVisible = false;
+            had = (socket != null || running);
+            if (had) {
+                autoReconnectPending = true;
+                closeSocket();
+            }
+        }
+        if (had) emitState("disconnected", "已切到后台，自动断开");
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         // 从系统蓝牙设置切回本 App 时立即刷新设备列表
         js("window.opmibarReloadDevices && window.opmibarReloadDevices()");
+        // 后台期间被主动断开的连接：回到前台自动重连
+        boolean reconnect = false;
+        synchronized (connLock) {
+            if (autoReconnectPending) {
+                autoReconnectPending = false;
+                reconnect = true;
+            }
+        }
+        if (reconnect) js("window.opmibarAutoReconnect && window.opmibarAutoReconnect()");
     }
 
     @Override
@@ -171,9 +206,18 @@ public class MainActivity extends Activity {
             BluetoothSocket s = dev.createRfcommSocketToServiceRecord(GAIA_UUID);
             try { adapter.cancelDiscovery(); } catch (Exception ignored) { }
             s.connect();
-            socket = s;
-            out = s.getOutputStream();
-            running = true;
+            synchronized (connLock) {
+                if (!uiVisible) {
+                    // 连接过程中已经切到后台：立刻释放，等回前台自动重连
+                    try { s.close(); } catch (Exception ignored) { }
+                    autoReconnectPending = true;
+                    emitState("disconnected", "已切到后台，自动断开");
+                    return;
+                }
+                socket = s;
+                out = s.getOutputStream();
+                running = true;
+            }
             emitState("connected", "");
 
             new Thread(() -> {

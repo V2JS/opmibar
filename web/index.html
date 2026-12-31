@@ -1338,6 +1338,15 @@ async function boot() {
   window.addEventListener("resize", resizeCanvas);
 
   window.opmibarReloadDevices = () => refreshDevices(true);
+  // Android 端从后台回到前台时由 Java 调用：自动重连上次的音响（退到后台时 Java 已主动断开释放 GAIA）
+  window.opmibarAutoReconnect = () => {
+    if (state.connected || connecting) return;
+    const mac = (manualMac || selectedMac || state.mac || "").trim().toUpperCase();
+    if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) return;
+    selectedMac = mac;
+    log("回到前台，自动重连 " + mac);
+    connectOrDisconnect();
+  };
   await refreshDevices(true);
   // 未连接时自动刷新设备列表：Android 每 2 秒、桌面每 5 秒；Android 端还会在配对广播 / 回到前台时立即刷新
   setInterval(() => {
