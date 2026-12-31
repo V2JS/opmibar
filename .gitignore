@@ -28,3 +28,9 @@ android/assets/
 android/keystore/
 
 android/classes*/
+
+windows/Opmibar/publish/
+windows/Opmibar/bin/
+windows/Opmibar/obj/
+*.pdb
+_pc_check*.png
