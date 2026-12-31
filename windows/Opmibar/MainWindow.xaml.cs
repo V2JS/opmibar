@@ -87,6 +87,15 @@ public partial class MainWindow : Window
         _curveTimer.Tick += CurveTimer_Tick;
 
         BuildChips();
+
+        // 窗口/任务栏图标：用显式 pack URI 加载（XAML 相对路径在部分环境下静默失败）
+        try
+        {
+            var iconStream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/opmibar.ico"));
+            if (iconStream != null)
+                Icon = System.Windows.Media.Imaging.BitmapFrame.Create(iconStream.Stream);
+        }
+        catch (Exception iconEx) { AppendLog("加载图标失败：" + iconEx.Message); }
     }
 
     void BtnGithub_Click(object sender, RoutedEventArgs e)
