@@ -91,10 +91,32 @@ public partial class MainWindow : Window
         if (_loadedOnce) return;
         _loadedOnce = true;
 
+        // 调试：--dialog-shot <png> 只渲染一个示例对话框后退出（用于检查样式）
+        var dargs = Environment.GetCommandLineArgs();
+        int dsi = Array.IndexOf(dargs, "--dialog-shot");
+        if (dsi >= 0 && dsi + 1 < dargs.Length)
+        {
+            var demo = AppDialog.Create(this, "连接音箱失败",
+                "没能连上「小米家庭音响」。\n\n" +
+                "错误信息：由于目标主机坏了，套接字操作失败。\n\n" +
+                "请确认：\n" +
+                "· 音响已通电开机，且在电脑旁边；\n" +
+                "· 这台电脑已在 Windows「蓝牙和其他设备」里配对并连接「小米家庭音响」；\n" +
+                "· 然后点右上角的「重新连接」。",
+                DialogKind.Warning);
+            demo.Show();
+            await Task.Delay(400);
+            demo.RenderToPng(dargs[dsi + 1]);
+            demo.Close();
+            Close();
+            Application.Current.Shutdown(0);
+            return;
+        }
+
         _mutex = new Mutex(true, "XiaomiOpmibar_SingleInstance", out bool createdNew);
         if (!createdNew)
         {
-            MessageBox.Show("控制台已经打开着了，请切换到已打开的那个窗口。", "小米家庭音响", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.Show(null, "opmibar 已在运行", "控制台已经打开着了，请切换到已打开的那个窗口。", DialogKind.Info, "好的");
             Application.Current.Shutdown();
             return;
         }
@@ -233,10 +255,16 @@ public partial class MainWindow : Window
             AppendLog("连接失败：" + ex.Message);
             TxtConn.Text = "连接失败";
             TxtConn.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x8E, 0x86));
-            MessageBox.Show(this,
-                "连接音箱失败：\n\n" + ex.Message +
-                "\n\n请确认：\n1. 音响已通电开机，且在电脑附近；\n2. 这台电脑已在 Windows「蓝牙和其他设备」里配对并连接「小米家庭音响」；\n3. 再点右上角「重新连接」。",
-                "小米家庭音响", MessageBoxButton.OK, MessageBoxImage.Warning);
+            // 等主界面先渲染出来，避免启动时首次连接失败、弹窗后面是一片白
+            await Task.Delay(180);
+            AppDialog.Show(this, "连接音箱失败",
+                "没能连上「小米家庭音响」。\n\n" +
+                "错误信息：" + ex.Message + "\n\n" +
+                "请确认：\n" +
+                "· 音响已通电开机，且在电脑旁边；\n" +
+                "· 这台电脑已在 Windows「蓝牙和其他设备」里配对并连接「小米家庭音响」；\n" +
+                "· 然后点右上角的「重新连接」。",
+                DialogKind.Warning);
         }
         finally
         {
@@ -939,7 +967,9 @@ public partial class MainWindow : Window
             if (r == null || !r.Ok)
             {
                 ChkPrivate.IsChecked = !on;
-                MessageBox.Show(this, "设置私人模式失败：" + (r == null ? "音箱无应答" : GaiaReply.StatusName(r.Status)), "小米家庭音响", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.Show(this, "设置私人模式失败",
+                    "音响没有接受这次修改。" + (r == null ? "（音箱无应答，请确认连接正常）" : "（" + GaiaReply.StatusName(r.Status) + "）"),
+                    DialogKind.Error);
                 return;
             }
             var chk = await _client.RequestAsync(0x080A);
@@ -958,7 +988,9 @@ public partial class MainWindow : Window
             if (r == null || !r.Ok)
             {
                 ChkTone.IsChecked = !on;
-                MessageBox.Show(this, "设置提示音失败：" + (r == null ? "音箱无应答" : GaiaReply.StatusName(r.Status)), "小米家庭音响", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.Show(this, "设置提示音失败",
+                    "音响没有接受这次修改。" + (r == null ? "（音箱无应答，请确认连接正常）" : "（" + GaiaReply.StatusName(r.Status) + "）"),
+                    DialogKind.Error);
                 return;
             }
             var chk = await _client.RequestAsync(0x0811);
@@ -971,29 +1003,36 @@ public partial class MainWindow : Window
 
     async void BtnReset_Click(object sender, RoutedEventArgs e)
     {
-        if (!_client.Connected) { MessageBox.Show(this, "还没有连接音箱。", "小米家庭音响"); return; }
-        var ans = MessageBox.Show(this,
+        if (!_client.Connected)
+        {
+            AppDialog.Show(this, "还没有连接音箱", "请先在右上角连接「小米家庭音响」，再执行恢复出厂设置。", DialogKind.Warning);
+            return;
+        }
+        bool confirmed = AppDialog.Show(this, "恢复出厂设置",
             "确定要让音响恢复出厂设置吗？\n\n" +
-            "• 音响会清除所有蓝牙配对记录（包括这台电脑），之后需要重新配对；\n" +
-            "• 音效、音量、低音等设置都会回到出厂状态；\n" +
-            "• 私人模式也会被关闭。\n\n" +
-            "只是想关闭私人模式的话，不用重置：在这个窗口里把「私人模式」开关关掉就行，\n" +
-            "或者在音箱上同时按住「播放/暂停 + 下一曲」。\n\n" +
-            "确定要继续吗？",
-            "恢复出厂设置", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (ans != MessageBoxResult.Yes) return;
+            "· 音响会清除所有蓝牙配对记录（包括这台电脑），之后需要重新配对；\n" +
+            "· 音效、音量、低音等设置都会回到出厂状态；\n" +
+            "· 私人模式也会被关闭。\n\n" +
+            "只是想关闭私人模式的话，不用重置：把「私人模式」开关关掉就行，\n" +
+            "或者在音箱上同时按住「播放/暂停 + 下一曲」。",
+            DialogKind.Danger, "确定恢复出厂", "取消");
+        if (!confirmed) return;
 
         try
         {
             var r = await _client.RequestAsync(0x080F, new byte[] { 0x01 });
             if (r != null && r.Ok)
             {
-                MessageBox.Show(this, "已发送恢复出厂指令。\n音响清除配对后，这台电脑也需要在 Windows 蓝牙设置里重新配对「小米家庭音响」。", "小米家庭音响", MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.Show(this, "已发送恢复出厂指令",
+                    "音响会清除所有蓝牙配对，并自动断开连接。\n之后这台电脑需要在 Windows 蓝牙设置里重新配对「小米家庭音响」。",
+                    DialogKind.Success);
                 _client.Disconnect();
             }
             else
             {
-                MessageBox.Show(this, "恢复出厂设置失败：" + (r == null ? "音箱无应答" : GaiaReply.StatusName(r.Status)), "小米家庭音响", MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.Show(this, "恢复出厂设置失败",
+                    r == null ? "音箱无应答，请确认连接正常后再试。" : "音响返回：" + GaiaReply.StatusName(r.Status),
+                    DialogKind.Error);
             }
         }
         catch (Exception ex) { AppendLog("恢复出厂出错：" + ex.Message); }
