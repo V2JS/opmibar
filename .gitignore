@@ -1,0 +1,30 @@
+# build outputs
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# android build intermediates
+android/build/
+android/gen/
+android/classes/
+android/dex/
+*.idsig
+
+# local release zips
+dist/
+*.zip
+!icons/**
+
+# android generated at build time
+android/assets/
+android/keystore/
+
+android/classes*/

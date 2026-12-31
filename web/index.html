@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>opmibar · 小米家庭音响控制台</title>
+<style>
+  :root{
+    --bg:#0c0e12; --card:#171b23; --border:#252c39; --line:#202736;
+    --text:#f3f5f9; --sub:#8c95a6; --dim:#5e6879;
+    --accent:#ff7a18; --accent2:#ffb020; --gold:#ffc83d;
+    --ok:#4ade80; --warn:#fbbf24; --err:#f87171;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:18px 16px 56px}
+  /* 顶栏 */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand img{width:42px;height:42px;border-radius:10px;flex:none}
+  .brand h1{margin:0;font-size:24px;line-height:1.1;letter-spacing:.3px}
+  .brand .sub{font-size:12.5px;color:var(--sub);margin-top:4px}
+  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:#1b2230;border-radius:16px;padding:8px 13px;font-size:14px;font-weight:600;color:#c9d1de}
+  .pill .dot{width:9px;height:9px;border-radius:50%;background:#7a8496}
+  .pill.connected .dot{background:var(--ok)} .pill.connected{color:#b9f0c4;background:#142a20}
+  .pill.connecting .dot{background:var(--warn)} .pill.connecting{color:#ffe0a3}
+  .pill.error .dot{background:var(--err)} .pill.error{color:#ffb4ad}
+  button{font-family:inherit;font-size:14px;cursor:pointer;border:0;border-radius:12px;padding:9px 14px;background:#222a38;color:var(--text);transition:opacity .15s}
+  button:hover{opacity:.84}
+  button:active{opacity:.68}
+  button:disabled{opacity:.45;cursor:default}
+  button.gold{background:linear-gradient(90deg,#ff9a3d,#ff5a00);color:#fff;font-weight:700}
+  /* 设备条 */
+  .connbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  select,input[type=text]{font-family:inherit;font-size:14px;color:var(--text);background:#141923;border:1px solid var(--border);border-radius:10px;padding:9px 10px;outline:none;min-width:0}
+  select{flex:1 1 220px;max-width:100%}
+  #macInput{flex:1 1 190px;max-width:100%}
+  select:focus,input:focus{border-color:#ffb020}
+  /* 卡片 */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px 18px 16px;margin-bottom:14px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.row2{grid-template-columns:1fr}}
+  .ctitle{font-size:19px;font-weight:700;margin:0}
+  .csub{font-size:11.5px;color:var(--dim);margin-top:3px;letter-spacing:.4px}
+  .chead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .chead .left{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+  .small-status{font-size:12.5px;font-weight:600}
+  .small-status.ok{color:var(--ok)} .small-status.warn{color:var(--warn)} .small-status.err{color:var(--err)} .small-status.muted{color:#9fb0c7}
+  /* 滑块 */
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:14px 0 2px;cursor:pointer;touch-action:none}
+  input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#ff9a3d,#ff5a00) 0/var(--p,50%) 100% no-repeat,#28303e}
+  input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:#28303e}
+  input[type=range]::-moz-range-progress{height:10px;border-radius:5px;background:linear-gradient(90deg,#ff9a3d,#ff5a00)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:0;margin-top:-8px;box-shadow:0 0 0 3px rgba(255,122,24,.35),0 0 0 7px rgba(255,255,255,.22),0 2px 8px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 3px rgba(255,122,24,.35),0 0 0 7px rgba(255,255,255,.22)}
+  /* 音效 */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+  @media(max-width:700px){.chead.eq{flex-direction:column;align-items:flex-start}.chips{justify-content:flex-start}}
+  .chip{font-size:14px;padding:7px 13px;border-radius:12px;background:#1f2634;color:#c9d1de;font-weight:400}
+  .chip.active{background:linear-gradient(90deg,#ff9a3d,#ff5a00);color:#fff;font-weight:700}
+  .chartbox{position:relative;border-radius:14px;background:#11151c;border:1px solid var(--line);margin-top:12px;overflow:hidden}
+  canvas{display:block;width:100%;height:300px;touch-action:none}
+  .banner{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:calc(100% - 24px);background:#1a2029;border:1px solid #3a3222;color:#ffb27a;font-size:13px;line-height:1.5;padding:6px 12px;border-radius:10px;text-align:center;display:none}
+  .banner.show{display:block}
+  /* 开关 */
+  .switchrow{display:flex;align-items:center;gap:12px;margin:14px 0 6px}
+  .switchrow .lab{font-size:16px;font-weight:600}
+  .sw{position:relative;width:52px;height:30px;flex:none}
+  .sw input{opacity:0;width:0;height:0;position:absolute}
+  .sw span{position:absolute;inset:0;border-radius:15px;background:#2e3645;transition:background .18s;cursor:pointer}
+  .sw span:after{content:"";position:absolute;left:3.5px;top:3.5px;width:23px;height:23px;border-radius:50%;background:#fff;transition:transform .18s}
+  .sw input:checked+span{background:linear-gradient(90deg,#ff9a3d,#ff5a00)}
+  .sw input:checked+span:after{transform:translateX(22px)}
+  .hint{font-size:12.5px;line-height:1.65;color:var(--sub);margin:4px 0 0 64px}
+  .divider{height:1px;background:#222a38;margin:14px 0}
+  /* 设备信息 */
+  .ver{font-size:21px;font-weight:700;margin:4px 0 4px}
+  .meta{font-size:12.5px;line-height:1.6;color:var(--sub)}
+  .verbtns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 12px}
+  .warnbtn{background:#2b1a1c;color:#ff8e86;border:1px solid #4a262a}
+  /* 日志 */
+  .logbox{margin-top:14px;padding-top:12px;border-top:1px solid #222a38}
+  pre#log{margin:8px 0 0;background:#0f1218;border:1px solid #1f2532;border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.6;color:#8ea0b8;height:132px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-family:Consolas,"SF Mono",Menlo,monospace}
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1c222d;border:1px solid #364252;color:#f3f5f9;font-size:13.5px;line-height:1.5;padding:10px 16px;border-radius:12px;max-width:88vw;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.warn{border-color:#5c4520;color:#ffd18f;background:#221b10}
+  #toast.err{border-color:#5c2a2a;color:#ffb4ad;background:#221416}
+  #toast.ok{border-color:#22543a;color:#a7f3c4;background:#10201a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='80' x2='512' y2='380' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23FFE278'/%3E%3Cstop offset='1' stop-color='%23FFB020'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%230b0c0f'/%3E%3Cpath d='M-30 375 C100 380 190 300 300 285 C405 270 455 330 560 330' fill='none' stroke='%23FFBE46' stroke-opacity='.55' stroke-width='12' stroke-linecap='round'/%3E%3Cpath d='M-30 300 C95 150 210 95 300 170 C365 225 392 320 470 350 C510 366 540 360 560 345' fill='none' stroke='url(%23g)' stroke-width='36' stroke-linecap='round'/%3E%3Cg fill='%23FFF0B4'%3E%3Ccircle cx='96' cy='180' r='11'/%3E%3Ccircle cx='210' cy='132' r='11'/%3E%3Ccircle cx='300' cy='170' r='11'/%3E%3Ccircle cx='398' cy='312' r='11'/%3E%3Ccircle cx='470' cy='350' r='11'/%3E%3C/g%3E%3C/svg%3E" alt="opmibar">
+      <div>
+        <h1>opmibar</h1>
+        <div class="sub">小米家庭音响控制台 · 蓝牙 GAIA 直连</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="pill" class="pill"><span class="dot"></span><span id="pillText">未连接</span></span>
+      <button id="btnRefresh" type="button">刷新</button>
+    </div>
+  </div>
+
+  <div class="connbar" id="connbar">
+    <select id="devSelect" title="选择已配对的音响"><option value="">正在查找已配对设备…</option></select>
+    <input id="macInput" type="text" placeholder="或输入 MAC，如 10:48:B1:57:09:EF" autocomplete="off" spellcheck="false">
+    <button id="btnConnect" class="gold" type="button">连接</button>
+    <button id="btnBtSettings" type="button" style="display:none">蓝牙设置</button>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <div class="ctitle">主音量</div>
+      <div class="csub">MASTER VOLUME</div>
+      <input id="volSlider" type="range" min="0" max="31" step="1" value="16">
+    </div>
+    <div class="card">
+      <div class="chead">
+        <div class="left">
+          <span class="ctitle">低音强度</span>
+          <span id="subStatus" class="small-status muted">检查中…</span>
+        </div>
+        <button id="btnReconnect" type="button" style="font-size:13.5px;padding:7px 13px">重连</button>
+      </div>
+      <div class="csub">BASS / SUBWOOFER</div>
+      <input id="wooferSlider" type="range" min="0" max="31" step="1" value="16">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead eq">
+      <div>
+        <div class="ctitle">音效风格</div>
+        <div class="csub">SOUND STYLE · 5-BAND EQ · 拖动圆点调节</div>
+      </div>
+      <div id="chips" class="chips"></div>
+    </div>
+    <div class="chartbox">
+      <canvas id="eqCanvas"></canvas>
+      <div id="eqBanner" class="banner"></div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <div class="ctitle" style="margin-bottom:6px">开关设置</div>
+      <div class="switchrow">
+        <label class="sw"><input id="chkPrivate" type="checkbox"><span></span></label>
+        <span class="lab">私人模式</span>
+      </div>
+      <div class="hint">开启后，没和音响配对过的手机/设备扫不到它（已配对的这台设备不受影响）。音响上同时按「播放/暂停 + 下一曲」也能开关。</div>
+      <div class="divider"></div>
+      <div class="switchrow">
+        <label class="sw"><input id="chkTone" type="checkbox"><span></span></label>
+        <span class="lab">低音炮连接提示音</span>
+      </div>
+      <div class="hint">低音炮连上音响时，音响会“叮”一声提示。</div>
+    </div>
+    <div class="card">
+      <div class="ctitle">设备信息</div>
+      <div id="verText" class="ver">固件版本 —</div>
+      <div id="metaText" class="meta">连接后读取设备信息</div>
+      <div class="verbtns">
+        <button id="btnRefresh2" class="gold" type="button">刷新全部信息</button>
+        <button id="btnReset" class="warnbtn" type="button">恢复出厂设置</button>
+      </div>
+      <div class="meta">固件升级：刷写需要专用 .dfu 固件包，刷坏会让音响变砖，本工具只提供查看版本，不提供刷写。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead">
+      <div><span class="ctitle" style="font-size:17px">通信日志</span> <span class="csub" style="display:inline;margin-left:6px">GAIA 指令收发记录</span></div>
+      <button id="btnClearLog" type="button" style="font-size:13px;padding:6px 12px">清空</button>
+    </div>
+    <pre id="log"></pre>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+ * opmibar web UI —— 同时用于 Android WebView 与桌面(Linux/macOS)浏览器
+ * 协议：CSR GAIA 8-bit，详见 docs/PROTOCOL.md
+ * ============================================================ */
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- 常量 ---------- */
+const PRESETS = [
+  { key: "default", name: "默认",   gains: [0, 0, 0, 0, 0] },
+  { key: "movie",   name: "电影",   gains: [8, 0, 5, 4, 2] },
+  { key: "tv",      name: "电视",   gains: [0, -5, 3, 2, 3] },
+  { key: "pop",     name: "流行",   gains: [0, 2, 2, 2, 2] },
+  { key: "rock",    name: "摇滚",   gains: [6, 3, 2, 1, 2] },
+  { key: "classic", name: "古典",   gains: [-3, -2, 0, -1, -4] },
+  { key: "jazz",    name: "爵士",   gains: [-2, 3, 3, 4, -2] },
+  { key: "custom",  name: "自定义", gains: null },
+];
+const BAND_NAMES = ["60Hz", "200Hz", "800Hz", "3kHz", "10kHz"];
+const GAIA_STATUS = { 0: "成功", 1: "不支持该命令", 2: "未认证", 3: "资源不足", 4: "认证中", 5: "参数无效", 6: "当前状态不允许" };
+const statusName = s => GAIA_STATUS[s] || ("状态 " + s);
+
+/* ---------- 状态 ---------- */
+const state = {
+  connected: false,
+  mac: "",
+  maxVol: 31,
+  vol: -1,
+  woofer: -1,
+  sub: false,
+  pri: false,
+  tone: false,
+  eqMode: -1,
+  uiKey: "default",
+  custom: [0, 0, 0, 0, 0],
+  playing: true, // 仅演示模式使用
+};
+
+/* ---------- 字节工具 ---------- */
+function bytesToHex(u8) { return Array.from(u8, b => b.toString(16).padStart(2, "0")).join(""); }
+function hexToBytes(hex) {
+  hex = hex.replace(/[^0-9a-fA-F]/g, "");
+  const out = new Uint8Array(hex.length >> 1);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+}
+function concatBytes(a, b) { const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; }
+
+/* ---------- 日志 ---------- */
+let logLines = [];
+function log(text) {
+  const t = new Date();
+  const ts = [t.getHours(), t.getMinutes(), t.getSeconds()].map(v => String(v).padStart(2, "0")).join(":");
+  logLines.push(`[${ts}] ${text}`);
+  if (logLines.length > 300) logLines = logLines.slice(-200);
+  const el = $("log");
+  el.textContent = logLines.join("\n");
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ---------- toast / banner ---------- */
+let toastTimer = null;
+function toast(text, level = "info", ms = 3500) {
+  const t = $("toast");
+  t.textContent = text;
+  t.className = "show " + (level === "info" ? "" : level);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ""; }, ms);
+}
+function eqBanner(text, warn) {
+  const b = $("eqBanner");
+  if (warn) { b.textContent = text; b.classList.add("show"); }
+  else { b.textContent = ""; b.classList.remove("show"); }
+}
+
+/* ============================================================
+ * 传输层
+ * ============================================================ */
+let transport = null;
+
+/** Android WebView 桥（Java 注入 window.opmibar） */
+class AndroidTransport {
+  constructor() {
+    this.dataCb = null; this.stateCb = null;
+    window.OpmibarNative = {
+      onData: hex => this.dataCb && this.dataCb(hex),
+      onState: (s, msg) => this.stateCb && this.stateCb(s, msg || ""),
+    };
+  }
+  async init() {}
+  async listDevices() {
+    try { return JSON.parse(window.opmibar.listDevices() || "[]"); } catch (e) { return []; }
+  }
+  async connect(mac) { window.opmibar.connect(mac); }
+  async disconnect() { window.opmibar.disconnect(); }
+  async send(hex) { return window.opmibar.sendHex(hex); }
+  openSettings() { try { window.opmibar.openBluetoothSettings(); } catch (e) {} }
+  onData(cb) { this.dataCb = cb; }
+  onState(cb) { this.stateCb = cb; }
+}
+
+/** 桌面(Linux/macOS)本地 HTTP 服务 + SSE */
+class WebTransport {
+  constructor() {
+    this.dataCb = null; this.stateCb = null; this.es = null;
+  }
+  async init() {
+    this.es = new EventSource("/api/events");
+    this.es.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === "data" && this.dataCb) this.dataCb(m.hex);
+      else if (m.type === "state" && this.stateCb) this.stateCb(m.state, m.msg || "");
+    };
+  }
+  async listDevices() {
+    const r = await fetch("/api/devices"); return await r.json();
+  }
+  async connect(mac) {
+    await fetch("/api/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mac }) });
+  }
+  async disconnect() { await fetch("/api/disconnect", { method: "POST" }); }
+  async send(hex) {
+    await fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hex }) });
+    return true;
+  }
+  openSettings() {}
+  onData(cb) { this.dataCb = cb; }
+  onState(cb) { this.stateCb = cb; }
+}
+
+/** 演示模式（?mock=1）：纯 JS 模拟一台固件 v5.1.2 的音响，不连真实设备 */
+class MockTransport {
+  constructor() {
+    this.dataCb = null; this.stateCb = null;
+    this.dev = {
+      maxVol: 31, vol: 18, woofer: 18, sub: true, pri: true, tone: false,
+      eqMode: 2, bands: [0, 0, 0, 0, 0], playing: true,
+    };
+    this.connected = false;
+    this.rx = new Uint8Array(0);
+  }
+  async init() {}
+  async listDevices() { return [{ name: "小米家庭音响（演示）", mac: "10:48:B1:57:09:EF" }]; }
+  async connect(mac) {
+    this.stateCb && this.stateCb("connecting", "");
+    setTimeout(() => { this.connected = true; this.stateCb && this.stateCb("connected", ""); }, 300);
+  }
+  async disconnect() { this.connected = false; this.stateCb && this.stateCb("disconnected", ""); }
+  async send(hex) {
+    if (!this.connected) return false;
+    this.rx = concatBytes(this.rx, hexToBytes(hex));
+    while (this.rx.length >= 8) {
+      const len = this.rx[3], flags = this.rx[2];
+      const total = 8 + len + (flags & 1 ? 1 : 0);
+      if (this.rx.length < total) break;
+      const f = this.rx.slice(0, total); this.rx = this.rx.slice(total);
+      const cmd = (f[6] << 8) | f[7];
+      const payload = f.slice(8, 8 + len);
+      const reply = this.handle(cmd, payload);
+      if (reply) {
+        const rf = new Uint8Array(8 + reply.length);
+        rf.set([0xff, 0x01, 0x00, reply.length, 0x00, 0x0a, (cmd >> 8) | 0x80, cmd & 0xff]);
+        rf.set(reply, 8);
+        const h = bytesToHex(rf);
+        setTimeout(() => this.dataCb && this.dataCb(h), 12);
+      }
+    }
+    return true;
+  }
+  handle(cmd, p) {
+    const d = this.dev;
+    const ok = data => [0, ...data];
+    switch (cmd) {
+      case 0x0304: return [0, 0x00, 0x02, 0x27, 0x17, 0x33, 0x6c, 0x05, 0x12];
+      case 0x080c: return ok([d.maxVol + 1]);
+      case 0x0806: return ok([d.vol]);
+      case 0x080d: return ok([d.woofer]);
+      case 0x0809: return ok([d.sub ? 1 : 0]);
+      case 0x0815: d.sub = true; return [0];
+      case 0x080a: return ok([d.pri ? 1 : 0]);
+      case 0x080b: d.pri = !!p[0]; return [0];
+      case 0x0811: return ok([d.tone ? 1 : 0]);
+      case 0x0810: d.tone = !!p[0]; return [0];
+      case 0x0808: return ok([p[0] || 0]); // 固件空操作：回显但不生效
+      case 0x0201: {
+        const up = p[0] === 0x00;
+        d.vol = clamp(d.vol + (up ? 1 : -1), 0, d.maxVol);
+        d.woofer = clamp(d.woofer + (up ? 1 : -1), 0, d.maxVol); // 固件联动
+        return [0];
+      }
+      case 0x080e: {
+        if (p[0] === 0x01) d.woofer = clamp(d.woofer + 1, 0, d.maxVol);
+        else if (p[0] === 0x00) d.woofer = clamp(d.woofer - 1, 0, d.maxVol);
+        return [0];
+      }
+      case 0x0294: return ok([d.eqMode]);
+      case 0x0214: d.eqMode = p[0]; return [0];
+      case 0x021a: {
+        if (!d.playing) return [6];
+        if (d.eqMode !== 1) return [6];
+        const band = (p[1] >> 4) & 0x0f;
+        let v = (p[2] << 8) | p[3]; if (v & 0x8000) v -= 65536;
+        if (band >= 1 && band <= 5) d.bands[band - 1] = Math.round(v / 60);
+        return [0];
+      }
+      case 0x029a: {
+        if (!d.playing || d.eqMode !== 1) return [6];
+        if (p[0] !== 0x01) return [6];
+        const band = (p[1] >> 4) & 0x0f;
+        const v = (d.bands[band - 1] || 0) * 60;
+        const u = v < 0 ? v + 65536 : v;
+        return [0, 0x01, p[1], (u >> 8) & 0xff, u & 0xff];
+      }
+      case 0x080f: d.sub = false; return [0];
+      default: return [1];
+    }
+  }
+  onData(cb) { this.dataCb = cb; }
+  onState(cb) { this.stateCb = cb; }
+}
+
+/* ============================================================
+ * GAIA 客户端
+ * ============================================================ */
+class Gaia {
+  constructor(sendHex) {
+    this.sendHex = sendHex;
+    this.buf = new Uint8Array(0);
+    this.pending = new Map();
+    this.queue = Promise.resolve();
+  }
+  static frame(cmd, payload = []) {
+    const f = new Uint8Array(8 + payload.length);
+    f.set([0xff, 0x01, 0x00, payload.length, 0x00, 0x0a, (cmd >> 8) & 0xff, cmd & 0xff]);
+    f.set(payload, 8);
+    return f;
+  }
+  onBytes(bytes) {
+    this.buf = concatBytes(this.buf, bytes);
+    while (this.buf.length >= 8) {
+      if (this.buf[0] !== 0xff || this.buf[1] !== 0x01) {
+        const idx = this.buf.findIndex((b, i) => i > 0 && b === 0xff);
+        if (idx < 0) { this.buf = new Uint8Array(0); break; }
+        this.buf = this.buf.slice(idx); continue;
+      }
+      const len = this.buf[3], flags = this.buf[2];
+      const total = 8 + len + (flags & 1 ? 1 : 0);
+      if (this.buf.length < total) break;
+      const f = this.buf.slice(0, total); this.buf = this.buf.slice(total);
+      const cmdWord = (f[6] << 8) | f[7];
+      const base = cmdWord & 0x7fff;
+      const status = len >= 1 ? f[8] : 0;
+      const data = len > 1 ? f.slice(9, 9 + len - 1) : new Uint8Array(0);
+      const p = this.pending.get(base);
+      if (p) { this.pending.delete(base); p.resolve({ ok: status === 0, status, data, raw: f }); }
+    }
+  }
+  reset() { this.buf = new Uint8Array(0); for (const p of this.pending.values()) p.reject(new Error("连接已断开")); this.pending.clear(); }
+  /** 串行发送一条命令并等待应答 */
+  request(cmd, payload = [], timeoutMs = 2500) {
+    const run = () => new Promise((resolve, reject) => {
+      const entry = { resolve, reject };
+      this.pending.set(cmd, entry);
+      const timer = setTimeout(() => { this.pending.delete(cmd); resolve(null); }, timeoutMs);
+      const done = r => { clearTimeout(timer); resolve(r); };
+      entry.resolve = r => { clearTimeout(timer); resolve(r); };
+      entry.reject = e => { clearTimeout(timer); reject(e); };
+      const f = Gaia.frame(cmd, payload);
+      log(`→ ${cmd.toString(16).padStart(4, "0").toUpperCase()}  ${payload.length ? bytesToHex(Uint8Array.from(payload)).toUpperCase() : "(空)"}`);
+      Promise.resolve(this.sendHex(bytesToHex(f))).catch(reject);
+    });
+    const p = this.queue.then(run, run);
+    this.queue = p.then(() => {}, () => {});
+    return p;
+  }
+}
+let gaia = null;
+
+const byteOf = (r, i = 0) => (r && r.ok && r.data && r.data.length > i) ? r.data[i] : null;
+async function readByte(cmd, invalid = -1) {
+  const r = await gaia.request(cmd);
+  if (r && r.ok && r.data.length >= 1 && r.data[0] !== invalid) return r.data[0];
+  return null;
+}
+
+/* ============================================================
+ * 设备操作
+ * ============================================================ */
+function updateConnUi(cls, text) {
+  $("pill").className = "pill " + cls;
+  $("pillText").textContent = text;
+}
+function setSubStatus(text, level) {
+  const el = $("subStatus");
+  el.textContent = text;
+  el.className = "small-status " + level;
+}
+function setSliderUi(el, v) {
+  el.value = v;
+  el.style.setProperty("--p", (v - el.min) / (el.max - el.min) * 100 + "%");
+}
+function refreshSliderPaint(el) {
+  el.style.setProperty("--p", (el.value - el.min) / (el.max - el.min) * 100 + "%");
+}
+$("volSlider").addEventListener("input", e => refreshSliderPaint(e.target));
+$("wooferSlider").addEventListener("input", e => refreshSliderPaint(e.target));
+
+function fmtDb(v) { return v > 0 ? `+${v}` : `${v}`; }
+function fmtDbUnit(v) { return (v > 0 ? `+${v}` : `${v}`) + " dB"; }
+
+/* ---------- 读取全部 ---------- */
+let refreshing = false;
+async function refreshAll() {
+  if (refreshing || !state.connected) return;
+  refreshing = true;
+  $("btnRefresh").disabled = $("btnRefresh2").disabled = true;
+  try {
+    refreshSliderPaint($("volSlider")); refreshSliderPaint($("wooferSlider"));
+    const ver = await gaia.request(0x0304);
+    if (ver && ver.ok && ver.data.length >= 8) {
+      const vendor = (ver.data[2] << 8) | ver.data[3];
+      const module = (ver.data[4] << 8) | ver.data[5];
+      const vc = (ver.data[6] << 8) | ver.data[7];
+      const vs = `v${vc >> 8}.${(vc >> 4) & 0xf}.${vc & 0xf}`;
+      $("verText").textContent = `固件版本 ${vs}`;
+      $("metaText").textContent = `模组 0x${module.toString(16).toUpperCase().padStart(4, "0")} · 厂商 0x${vendor.toString(16).toUpperCase().padStart(4, "0")}${vendor === 0x2717 ? "（小米）" : ""}`;
+    } else {
+      // 演示/不可读时也显示占位
+      if (!ver) $("verText").textContent = "固件版本 读取失败";
+    }
+
+    const steps = await gaia.request(0x080c);
+    if (steps && steps.ok && steps.data.length >= 1 && steps.data[0] > 1) {
+      state.maxVol = steps.data[0] - 1;
+      $("volSlider").max = state.maxVol; $("wooferSlider").max = state.maxVol;
+    }
+
+    const vol = await readByte(0x0806);
+    if (vol != null) { state.vol = vol; setSliderUi($("volSlider"), vol); }
+    else log("读取主音量失败（放点声音后再刷新试试）");
+
+    const woofer = await readByte(0x080d, 0xff);
+    if (woofer != null) { state.woofer = woofer; setSliderUi($("wooferSlider"), woofer); }
+    else log("读取低音强度失败");
+
+    const sub = await gaia.request(0x0809);
+    if (sub && sub.ok && sub.data.length >= 1) {
+      state.sub = sub.data[0] !== 0;
+      setSubStatus(state.sub ? "已连接" : "未连接", state.sub ? "ok" : "warn");
+    } else setSubStatus("状态未知", "warn");
+
+    await readEqFromDevice();
+
+    const pri = await gaia.request(0x080a);
+    if (pri && pri.ok && pri.data.length >= 1) { state.pri = pri.data[0] !== 0; $("chkPrivate").checked = state.pri; }
+
+    const tone = await gaia.request(0x0811);
+    if (tone && tone.ok && tone.data.length >= 1) { state.tone = tone.data[0] !== 0; $("chkTone").checked = state.tone; }
+  } catch (e) {
+    log("刷新出错：" + e.message);
+  } finally {
+    refreshing = false;
+    $("btnRefresh").disabled = $("btnRefresh2").disabled = false;
+  }
+}
+
+/* ---------- 主音量 / 低音强度 ---------- */
+let volBusy = false, volPending = false;
+let wooferBusy = false, wooferPending = false;
+let volTimer = null, wooferTimer = null;
+
+async function applyVolume() {
+  if (volBusy) { volPending = true; return; }
+  volBusy = true;
+  try {
+    do {
+      volPending = false;
+      if (!state.connected) return;
+      const target = clamp(Math.round(+$("volSlider").value), 0, state.maxVol);
+      const probe = await readByte(0x0806);
+      let cur = probe != null ? probe : state.vol;
+      if (cur < 0) { toast("读不到当前主音量，放点声音后点刷新再试", "warn"); return; }
+      cur = clamp(cur, 0, state.maxVol);
+
+      // 固件调主音量会把低音炮一起带动；先记下低音炮档位，调完补回，保持独立
+      const wBeforeRaw = await readByte(0x080d, 0xff);
+      const wooferBefore = wBeforeRaw != null ? wBeforeRaw : state.woofer;
+
+      const delta = target - cur, steps = Math.abs(delta);
+      if (steps > 0) {
+        const step = delta > 0 ? 0x00 : 0x01;
+        for (let i = 0; i < steps; i++) {
+          const r = await gaia.request(0x0201, [step]);
+          if (!r || !r.ok) { toast("调主音量时音响没有响应", "err"); break; }
+        }
+      }
+      await sleep(100);
+      if (wooferBefore >= 0) {
+        const aw = await readByte(0x080d, 0xff);
+        if (aw != null && aw !== wooferBefore) {
+          const diff = wooferBefore - aw;
+          const wstep = diff > 0 ? 0x01 : 0x00;
+          for (let i = 0; i < Math.abs(diff); i++) {
+            const r = await gaia.request(0x080e, [wstep]);
+            if (!r || !r.ok) break;
+          }
+          await sleep(80);
+        }
+      }
+      const after = await readByte(0x0806);
+      const shown = after != null ? after : clamp(cur + delta, 0, state.maxVol);
+      state.vol = shown;
+      setSliderUi($("volSlider"), shown);
+      const aw2 = await readByte(0x080d, 0xff);
+      if (aw2 != null) { state.woofer = aw2; setSliderUi($("wooferSlider"), aw2); }
+      hideBanner();
+      log(`主音量 → ${shown}（低音强度保持 ${state.woofer}）`);
+      if (steps > 0) toast(`主音量已调到 ${shown}`, "ok", 1600);
+    } while (volPending);
+  } catch (e) { log("设置音量出错：" + e.message); }
+  finally { volBusy = false; }
+}
+
+async function applyWoofer() {
+  if (wooferBusy) { wooferPending = true; return; }
+  wooferBusy = true;
+  try {
+    do {
+      wooferPending = false;
+      if (!state.connected) return;
+      const target = clamp(Math.round(+$("wooferSlider").value), 0, state.maxVol);
+      const probe = await readByte(0x080d, 0xff);
+      let cur = probe != null ? probe : state.woofer;
+      if (cur < 0) { toast("读不到当前低音强度，放点声音后点刷新再试", "warn"); return; }
+      cur = clamp(cur, 0, state.maxVol);
+      const delta = target - cur, steps = Math.abs(delta);
+      if (steps > 0) {
+        const step = delta > 0 ? 0x01 : 0x00;
+        for (let i = 0; i < steps; i++) {
+          const r = await gaia.request(0x080e, [step]);
+          if (!r || !r.ok) { toast("调低音强度时音响没有响应", "err"); break; }
+        }
+      }
+      await sleep(100);
+      const after = await readByte(0x080d, 0xff);
+      const shown = after != null ? after : clamp(cur + delta, 0, state.maxVol);
+      state.woofer = shown;
+      setSliderUi($("wooferSlider"), shown);
+      log(`低音强度 → ${shown}`);
+      if (steps > 0) toast(`低音强度已调到 ${shown}`, "ok", 1600);
+    } while (wooferPending);
+  } catch (e) { log("设置低音出错：" + e.message); }
+  finally { wooferBusy = false; }
+}
+
+$("volSlider").addEventListener("input", () => { clearTimeout(volTimer); volTimer = setTimeout(applyVolume, 450); });
+$("wooferSlider").addEventListener("input", () => { clearTimeout(wooferTimer); wooferTimer = setTimeout(applyWoofer, 450); });
+
+/* ---------- 低音炮状态 / 重连 ---------- */
+$("btnReconnect").addEventListener("click", async () => {
+  if (!state.connected) return;
+  const btn = $("btnReconnect");
+  btn.disabled = true;
+  try {
+    setSubStatus("正在重连…", "warn");
+    const r = await gaia.request(0x0815, [0x01]);
+    if (!r || !r.ok) { setSubStatus("重连失败", "err"); log("重连低音炮失败"); return; }
+    let conn = false;
+    for (let i = 0; i < 2 && !conn; i++) {
+      await sleep(i === 0 ? 1200 : 2000);
+      const chk = await readByte(0x0809);
+      conn = chk != null && chk !== 0;
+    }
+    state.sub = conn;
+    setSubStatus(conn ? "已连接" : "未连接", conn ? "ok" : "warn");
+    log(conn ? "低音炮重连成功" : "已发送重连指令，但低音炮还没连上");
+  } catch (e) { setSubStatus("重连失败", "err"); log("重连出错：" + e.message); }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- 音效 / EQ ---------- */
+function presetGains(key) { const p = PRESETS.find(x => x.key === key); return p && p.gains ? p.gains.slice() : [0, 0, 0, 0, 0]; }
+function currentUiGains() {
+  if (state.uiKey === "custom") return state.custom;
+  if (state.uiKey.startsWith("builtin")) {
+    return state.uiKey === "builtin3" ? presetGains("rock") : state.uiKey === "builtin4" ? presetGains("movie") : presetGains("tv");
+  }
+  return presetGains(state.uiKey);
+}
+function updateChips() {
+  document.querySelectorAll("#chips .chip").forEach(btn => btn.classList.toggle("active", btn.dataset.key === state.uiKey));
+}
+function buildChips() {
+  const box = $("chips");
+  for (const p of PRESETS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = p.name; b.dataset.key = p.key;
+    b.addEventListener("click", () => onChipClick(p.key));
+    box.appendChild(b);
+  }
+}
+async function onChipClick(key) {
+  if (!state.connected) { toast("还没有连接音响", "warn"); return; }
+  if (key === "custom") {
+    state.uiKey = "custom"; updateChips(); drawEq();
+    toast("在曲线上拖动圆点调节，松手自动写入", "info", 2600);
+    return;
+  }
+  await applyStyle(key);
+}
+
+let eqBusy = false, eqPending = null;
+async function applyCustomNow() {
+  eqPending = null;
+  await applyStyle("custom");
+}
+async function applyStyle(key) {
+  if (!state.connected) return false;
+  if (eqBusy) { eqPending = key; return false; }
+  eqBusy = true;
+  try {
+    if (key === "default") {
+      const r = await gaia.request(0x0214, [2]);
+      if (!r || !r.ok) { toast("切换失败：" + (!r ? "音响无应答" : statusName(r.status)), "err"); return false; }
+      state.eqMode = 2; state.uiKey = "default"; updateChips(); drawEq(); eqBanner("", false);
+      hideBanner();
+      log("音效 → 默认");
+      return true;
+    }
+    const gains = key === "custom" ? state.custom.slice() : presetGains(key);
+    if (state.eqMode !== 1) {
+      const r0 = await gaia.request(0x0214, [1]);
+      if (!r0 || !r0.ok) { toast("切换失败：" + (!r0 ? "音响无应答" : statusName(r0.status)), "err"); return false; }
+      state.eqMode = 1;
+    }
+    for (let i = 0; i < 5; i++) {
+      const val = gains[i] * 60;
+      const u = val < 0 ? val + 65536 : val;
+      const payload = [0x01, ((i + 1) << 4) | 0x02, (u >> 8) & 0xff, u & 0xff, 0x01];
+      const rep = await gaia.request(0x021a, payload, 2000);
+      if (!rep || !rep.ok) {
+        state.uiKey = "custom"; updateChips(); drawEq();
+        if (rep && rep.status === 6) {
+          const msg = "没有生效：音响现在没在放声音。固件要求「正在播放声音时」才能修改自定义音效——请先播放一点声音（输出选小米家庭音响），再试一次。";
+          toast(msg, "warn", 6000); eqBanner("没有生效：需要音响正在播放声音时才能调整自定义音效", true);
+        } else {
+          toast("写入频段失败：" + (!rep ? "音响无应答" : statusName(rep.status)), "err", 5000);
+        }
+        return false;
+      }
+    }
+    state.uiKey = key; updateChips(); drawEq(); eqBanner("", false);
+    log(key === "custom" ? "自定义音效已写入" : `音效 → ${PRESETS.find(p => p.key === key).name}`);
+    return true;
+  } catch (e) {
+    toast("设置音效出错：" + e.message, "err");
+    return false;
+  } finally {
+    eqBusy = false;
+    if (eqPending != null) { const k = eqPending; eqPending = null; applyStyle(k); }
+  }
+}
+function hideBanner() { eqBanner("", false); }
+
+async function readEqFromDevice() {
+  const eq = await gaia.request(0x0294);
+  if (!eq || !eq.ok || eq.data.length < 1) return;
+  state.eqMode = eq.data[0];
+  if (state.eqMode === 2) { state.uiKey = "default"; updateChips(); drawEq(); return; }
+  if (state.eqMode === 1) {
+    const gains = new Array(5).fill(0);
+    let allOk = true;
+    for (let b = 0; b < 5; b++) {
+      const r = await gaia.request(0x029a, [0x01, ((b + 1) << 4) | 0x02], 1800);
+      if (r && r.ok && r.data.length >= 4) {
+        let v = (r.data[2] << 8) | r.data[3];
+        if (v & 0x8000) v -= 65536;
+        gains[b] = clamp(Math.round(v / 60), -12, 12);
+      } else { allOk = false; break; }
+    }
+    if (allOk) {
+      state.custom = gains;
+      const match = PRESETS.find(p => p.key !== "default" && p.key !== "custom" && p.gains && p.gains.every((g, i) => g === gains[i]));
+      state.uiKey = match ? match.key : "custom";
+    } else {
+      state.uiKey = "custom";
+      log("当前是自定义音效，但没在放声音读不到频段（显示本机保存的曲线）");
+    }
+    updateChips(); drawEq();
+    return;
+  }
+  state.uiKey = "builtin" + state.eqMode;
+  updateChips(); drawEq();
+}
+
+/* ---------- EQ 图表（Canvas，可拖动） ---------- */
+const eqCanvas = $("eqCanvas");
+const ctx = eqCanvas.getContext("2d");
+let eqGeom = { left: 46, right: 20, top: 26, bottom: 30, w: 320, h: 300 };
+let dragBand = -1, hoverBand = -1, lastGain = 0, dragGain = null;
+
+function eqLayout() {
+  const w = eqCanvas.clientWidth || 320, h = eqCanvas.clientHeight || 300;
+  return { left: 46, right: 20, top: 26, bottom: 30, w, h, plotW: w - 66, plotH: h - 56 };
+}
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = eqCanvas.clientWidth || 320, h = eqCanvas.clientHeight || 300;
+  eqCanvas.width = Math.round(w * dpr); eqCanvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawEq();
+}
+function eqY(db, G) { return G.h - G.bottom - (clamp(db, -12, 12) + 12) / 24 * G.plotH; }
+function eqX(i, G) { return G.left + G.plotW * i / 4; }
+
+function drawEq() {
+  const G = eqLayout(); eqGeom = G;
+  const w = G.w, h = G.h;
+  ctx.clearRect(0, 0, w, h);
+  const gains = currentUiGains();
+  const activeBand = dragBand >= 0 ? dragBand : hoverBand;
+  // 高亮列
+  if (activeBand >= 0) {
+    const cx = eqX(activeBand, G), half = G.plotW / 8;
+    const x0 = Math.max(G.left, cx - half), x1 = Math.min(G.w - G.right, cx + half);
+    ctx.fillStyle = "rgba(255,154,61,0.08)";
+    roundRect(ctx, x0, G.top, x1 - x0, G.plotH, 6);
+    ctx.fill();
+  }
+  // 网格 + Y 轴刻度（-12..+12 每 2）
+  ctx.font = "10.5px 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif";
+  ctx.textBaseline = "middle";
+  for (let db = -12; db <= 12; db += 2) {
+    const y = eqY(db, G);
+    ctx.beginPath(); ctx.moveTo(G.left, y); ctx.lineTo(w - G.right, y);
+    if (db === 0) { ctx.setLineDash([4, 4]); ctx.strokeStyle = "#3e485a"; ctx.lineWidth = 1.2; }
+    else { ctx.setLineDash([]); ctx.strokeStyle = "#272e3c"; ctx.lineWidth = 1; }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#7a8699"; ctx.textAlign = "right";
+    ctx.fillText(db > 0 ? "+" + db : String(db), G.left - 8, y);
+  }
+  // X 轴频段
+  ctx.textAlign = "center";
+  for (let i = 0; i < 5; i++) {
+    const x = eqX(i, G);
+    ctx.beginPath(); ctx.moveTo(x, G.top); ctx.lineTo(x, h - G.bottom);
+    ctx.strokeStyle = "#272e3c"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#7a8699";
+    ctx.fillText(BAND_NAMES[i], x, h - G.bottom + 16);
+  }
+  // 控制点
+  const pts = gains.map((g, i) => ({ x: eqX(i, G), y: eqY(g, G) }));
+  // 平滑曲线（Catmull-Rom → 贝塞尔）
+  const curvePath = () => {
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < 4; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(4, i + 2)];
+      ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6, p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y);
+    }
+  };
+  // 填充
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, h - G.bottom);
+  ctx.lineTo(pts[0].x, pts[0].y);
+  for (let i = 0; i < 4; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(4, i + 2)];
+    ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6, p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y);
+  }
+  ctx.lineTo(pts[4].x, h - G.bottom); ctx.closePath();
+  const fill = ctx.createLinearGradient(0, G.top, 0, h - G.bottom);
+  fill.addColorStop(0, "rgba(255,122,24,0.40)"); fill.addColorStop(0.75, "rgba(255,122,24,0.08)"); fill.addColorStop(1, "rgba(255,122,24,0)");
+  ctx.fillStyle = fill; ctx.fill();
+  // 光晕 + 主线
+  const grad = ctx.createLinearGradient(G.left, 0, w - G.right, 0);
+  grad.addColorStop(0, "#ff9a3d"); grad.addColorStop(1, "#ff5a00");
+  curvePath(); ctx.strokeStyle = "rgba(255,122,24,0.22)"; ctx.lineWidth = 9; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke();
+  curvePath(); ctx.strokeStyle = grad; ctx.lineWidth = 3.2; ctx.stroke();
+  // 圆点与数值
+  for (let i = 0; i < 5; i++) {
+    const p = pts[i], active = i === dragBand, hov = i === hoverBand;
+    const r = active ? 8.6 : hov ? 7.6 : 6.2;
+    if (active || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,154,61,0.20)"; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fillStyle = "#141821"; ctx.fill();
+    ctx.strokeStyle = "#ff8a2a"; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, active ? 3 : 2.2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    const vt = gains[i] > 0 ? "+" + gains[i] : String(gains[i]);
+    ctx.font = "600 12px 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif";
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    const tw = ctx.measureText(vt).width;
+    let tx = i === 0 ? p.x + 12 : i === 4 ? p.x - tw - 12 : p.x - tw / 2;
+    tx = clamp(tx, 4, w - tw - 4);
+    let ty = p.y - 12; if (ty < 14) ty = p.y + 24;
+    ctx.fillStyle = "#ffb074"; ctx.fillText(vt, tx, ty);
+  }
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function canvasPos(e) {
+  const r = eqCanvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function bandAt(p) {
+  const G = eqGeom;
+  if (p.x < G.left - 18 || p.x > G.w - G.right + 18 || p.y < G.top - 16 || p.y > G.h - G.bottom + 16) return -1;
+  let best = -1, bestD = 1e9;
+  for (let i = 0; i < 5; i++) { const d = Math.abs(p.x - eqX(i, G)); if (d < bestD) { bestD = d; best = i; } }
+  return bestD > G.plotW / 8 + 8 ? -1 : best;
+}
+function gainAtY(y) {
+  const G = eqGeom;
+  const db = -12 + ((G.h - G.bottom - y) / G.plotH) * 24;
+  return clamp(Math.round(db), -12, 12);
+}
+function onDragStart(p) {
+  const b = bandAt(p); if (b < 0) return false;
+  dragBand = b; hoverBand = b;
+  if (state.uiKey !== "custom") {
+    // 从当前风格出发：保留其余 4 段当前参数，只改被拖的频段，并切到自定义
+    state.custom = currentUiGains().map(v => clamp(Math.round(v), -12, 12));
+    state.uiKey = "custom"; updateChips();
+  }
+  updateDrag(p);
+  return true;
+}
+function updateDrag(p) {
+  const b = dragBand; if (b < 0) return;
+  const g = gainAtY(p.y);
+  if (lastGain === g && dragGain != null) return;
+  lastGain = g; dragGain = g;
+  state.custom[b] = g;
+  drawEq();
+  clearTimeout(dragCommitTimer); dragCommitTimer = setTimeout(applyCustomNow, 650);
+  toast(`正在调节「${BAND_NAMES[b]}」：${fmtDbUnit(g)}`, "info", 1200);
+}
+let dragCommitTimer = null;
+function endDrag() {
+  if (dragBand < 0) return;
+  dragBand = -1; hoverBand = -1;
+  clearTimeout(dragCommitTimer);
+  drawEq();
+  const g = dragGain != null ? dragGain : 0;
+  dragGain = null;
+  setTimeout(applyCustomNow, 30);
+}
+eqCanvas.addEventListener("pointerdown", e => {
+  if (!state.connected) { toast("还没有连接音响", "warn"); return; }
+  const p = canvasPos(e);
+  if (onDragStart(p)) { try { eqCanvas.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); }
+});
+eqCanvas.addEventListener("pointermove", e => {
+  const p = canvasPos(e);
+  if (dragBand >= 0) { updateDrag(p); return; }
+  const b = bandAt(p);
+  if (b !== hoverBand) { hoverBand = b; drawEq(); }
+  eqCanvas.style.cursor = b >= 0 ? "ns-resize" : "default";
+});
+eqCanvas.addEventListener("pointerup", e => { if (dragBand >= 0) { updateDrag(canvasPos(e)); endDrag(); e.preventDefault(); } });
+eqCanvas.addEventListener("pointercancel", () => { if (dragBand >= 0) endDrag(); });
+eqCanvas.addEventListener("pointerleave", () => { if (dragBand < 0 && hoverBand !== -1) { hoverBand = -1; drawEq(); } });
+
+/* ---------- 开关 ---------- */
+$("chkPrivate").addEventListener("change", async e => {
+  const on = e.target.checked;
+  if (!state.connected) { e.target.checked = !on; return; }
+  try {
+    const r = await gaia.request(0x080b, [on ? 1 : 0]);
+    if (!r || !r.ok) { e.target.checked = !on; toast("设置私人模式失败", "err"); return; }
+    const chk = await readByte(0x080a);
+    if (chk != null) { state.pri = chk !== 0; e.target.checked = state.pri; }
+    toast(state.pri ? "私人模式已开启" : "私人模式已关闭", "ok", 1600);
+  } catch (err) { e.target.checked = !on; toast("设置私人模式出错", "err"); }
+});
+$("chkTone").addEventListener("change", async e => {
+  const on = e.target.checked;
+  if (!state.connected) { e.target.checked = !on; return; }
+  try {
+    const r = await gaia.request(0x0810, [on ? 1 : 0]);
+    if (!r || !r.ok) { e.target.checked = !on; toast("设置提示音失败", "err"); return; }
+    const chk = await readByte(0x0811);
+    if (chk != null) { state.tone = chk !== 0; e.target.checked = state.tone; }
+  } catch (err) { e.target.checked = !on; }
+});
+
+/* ---------- 恢复出厂 ---------- */
+$("btnReset").addEventListener("click", async () => {
+  if (!state.connected) { toast("还没有连接音响", "warn"); return; }
+  if (!confirm("确定要让音响恢复出厂设置吗？\n\n• 会清除所有蓝牙配对记录（包括本设备），之后需要重新配对；\n• 音效、音量、低音等都会回到出厂状态；\n• 私人模式也会被关闭。\n\n确定要继续吗？")) return;
+  try {
+    const r = await gaia.request(0x080f, [0x01]);
+    if (r && r.ok) {
+      toast("已发送恢复出厂指令，音箱会清除配对并断开连接", "ok", 5000);
+      log("已发送恢复出厂设置");
+    } else toast("恢复出厂失败：" + (!r ? "音箱无应答" : statusName(r.status)), "err", 5000);
+  } catch (e) { toast("恢复出厂出错", "err"); }
+});
+
+/* ---------- 日志 / 刷新按钮 ---------- */
+$("btnClearLog").addEventListener("click", () => { logLines = []; $("log").textContent = ""; });
+$("btnRefresh").addEventListener("click", () => { if (!state.connected) connectOrDisconnect(); else refreshAll(); });
+$("btnRefresh2").addEventListener("click", () => refreshAll());
+
+/* ---------- 连接管理 ---------- */
+function resetUiDisconnected() {
+  state.connected = false;
+  state.vol = -1; state.woofer = -1;
+  updateConnUi("", "未连接");
+  $("btnConnect").textContent = "连接";
+  $("btnConnect").disabled = false;
+  $("btnRefresh").textContent = "刷新";
+  setSubStatus("未连接", "muted");
+  $("verText").textContent = "固件版本 —";
+  $("metaText").textContent = "连接后读取设备信息";
+}
+
+let connecting = false;
+async function connectOrDisconnect() {
+  if (state.connected) {
+    await transport.disconnect();
+    return;
+  }
+  const mac = ($("devSelect").value || $("macInput").value || "").trim().toUpperCase();
+  if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) {
+    toast("请先选择已配对的音响，或输入正确的 MAC 地址（如 10:48:B1:57:09:EF）", "warn", 4000);
+    return;
+  }
+  state.mac = mac;
+  connecting = true;
+  updateConnUi("connecting", "连接中…");
+  $("btnConnect").disabled = true;
+  gaia.reset();
+  await transport.connect(mac);
+}
+$("btnConnect").addEventListener("click", connectOrDisconnect);
+$("btnBtSettings").addEventListener("click", () => transport && transport.openSettings && transport.openSettings());
+
+function onTransportState(s, msg) {
+  log("蓝牙状态：" + s + (msg ? " " + msg : ""));
+  if (s === "connecting") { updateConnUi("connecting", "连接中…"); }
+  else if (s === "connected") {
+    connecting = false;
+    state.connected = true;
+    gaia.reset();
+    updateConnUi("connected", "已连接");
+    $("btnConnect").textContent = "断开"; $("btnConnect").disabled = false;
+    $("btnRefresh").textContent = "刷新";
+    toast("已连接音响", "ok", 1800);
+    refreshAll();
+  } else if (s === "disconnected" || s === "error") {
+    const wasErr = s === "error";
+    if (wasErr) toast("连接失败：" + (msg || "未知错误"), "err", 5000);
+    resetUiDisconnected();
+    connecting = false;
+    gaia.reset();
+  }
+}
+
+async function loadDevices() {
+  const sel = $("devSelect");
+  try {
+    const devs = await transport.listDevices();
+    sel.innerHTML = "";
+    if (!devs || !devs.length) {
+      const o = document.createElement("option"); o.value = ""; o.textContent = "(没有找到已配对设备，请先在系统蓝牙里配对)"; sel.appendChild(o);
+    } else {
+      for (const d of devs) {
+        const o = document.createElement("option");
+        o.value = d.mac; o.textContent = `${d.name || "未知设备"} · ${d.mac}`;
+        sel.appendChild(o);
+      }
+      // 优先选小米家庭音响
+      const pref = devs.find(d => /小米|soundbar|mibar|家庭音响/i.test(d.name || "")) || devs[0];
+      sel.value = pref.mac;
+    }
+  } catch (e) {
+    log("获取设备列表失败：" + e.message);
+  }
+}
+
+/* ---------- 启动 ---------- */
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  const isAndroid = typeof window.opmibar !== "undefined";
+  if (isAndroid) {
+    transport = new AndroidTransport();
+    $("btnBtSettings").style.display = "";
+  } else if (params.get("mock") === "1") {
+    transport = new MockTransport();
+    $("macInput").style.display = "none";
+  } else if (location.protocol.startsWith("http")) {
+    transport = new WebTransport();
+    await transport.init();
+  } else {
+    transport = new MockTransport(); // 直接打开本地 html 时用演示模式兜底
+    log("以演示模式打开（未通过 opmibar 宿主或 Android App 启动）");
+  }
+
+  gaia = new Gaia(hex => transport.send(hex));
+  transport.onData(hex => { try { gaia.onBytes(hexToBytes(hex)); } catch (e) { log("解析数据出错：" + e.message); } });
+  transport.onState(onTransportState);
+
+  buildChips();
+  updateChips();
+  resizeCanvas();
+  if (window.ResizeObserver) new ResizeObserver(() => resizeCanvas()).observe(eqCanvas);
+  window.addEventListener("resize", resizeCanvas);
+
+  window.opmibarReloadDevices = loadDevices;
+  await loadDevices();
+  if (params.get("mock") === "1" || params.get("auto") === "1") {
+    setTimeout(connectOrDisconnect, 200);
+  }
+}
+boot();
+</script>
+</body>
+</html>

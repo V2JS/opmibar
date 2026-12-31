@@ -1,0 +1,380 @@
+<Window x:Class="Opmibar.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Opmibar"
+        Title="opmibar · 小米家庭音响控制台"
+        Icon="Assets/opmibar.ico"
+        Width="1060" Height="1000" MinWidth="900" MinHeight="720"
+        Background="#0E1116"
+        FontFamily="Microsoft YaHei UI" FontSize="16"
+        Foreground="#F3F5F9"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded" Closing="Window_Closing">
+    <Window.Resources>
+        <!-- 调色板 -->
+        <SolidColorBrush x:Key="CardBg" Color="#171B23"/>
+        <SolidColorBrush x:Key="CardBorder" Color="#252C39"/>
+        <SolidColorBrush x:Key="TextMain" Color="#F3F5F9"/>
+        <SolidColorBrush x:Key="TextSub" Color="#8C95A6"/>
+        <SolidColorBrush x:Key="Accent" Color="#FF7A18"/>
+        <SolidColorBrush x:Key="AccentSoft" Color="#2A1D12"/>
+        <LinearGradientBrush x:Key="AccentGrad" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FF9A3D" Offset="0"/>
+            <GradientStop Color="#FF5A00" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="AccentGradV" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF9A3D" Offset="0"/>
+            <GradientStop Color="#FF5A00" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- 卡片 -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardBg}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="24,20,24,20"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+        </Style>
+
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSub}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="LineHeight" Value="21"/>
+        </Style>
+
+        <Style x:Key="BigNum" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="46"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- 胶囊按钮 -->
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Padding" Value="18,9"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="#222A38"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+            <Setter Property="Background" Value="{StaticResource AccentGrad}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+            <Setter Property="Background" Value="#2B1A1C"/>
+            <Setter Property="Foreground" Value="#FF8E86"/>
+            <Setter Property="BorderBrush" Value="#4A262A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="13,7"/>
+            <Setter Property="Margin" Value="0,0,8,4"/>
+            <Setter Property="Background" Value="#1F2634"/>
+            <Setter Property="Foreground" Value="#C9D1DE"/>
+        </Style>
+
+        <!-- 现代滑块 -->
+        <Style x:Key="ModernSlider" TargetType="Slider">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Background="Transparent">
+                            <Border Height="10" CornerRadius="5" Background="#28303E"/>
+                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="10" CornerRadius="5" Background="{StaticResource AccentGrad}"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="10" Background="Transparent"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="26" Height="26">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid>
+                                                    <Ellipse Width="24" Height="24" Fill="#FFFFFF"/>
+                                                    <Ellipse Width="9" Height="9" Fill="#FF6200"/>
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 开关 -->
+        <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource TextMain}"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="Track" Grid.Column="0" Width="52" Height="30" CornerRadius="15" Background="#2E3645" VerticalAlignment="Top" Margin="0,1,0,0">
+                                <Ellipse x:Name="Knob" Width="23" Height="23" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3.5,0,0,0" VerticalAlignment="Center"/>
+                            </Border>
+                            <ContentPresenter Grid.Column="1" Margin="14,2,0,0" VerticalAlignment="Top"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentGrad}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="Knob" Property="Margin" Value="0,0,3.5,0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 暗色细滚动条 -->
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="MinWidth" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Focusable="False">
+                                        <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Focusable="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border CornerRadius="4" Background="#3B4557" Margin="2,1"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Focusable="False">
+                                        <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶栏 -->
+        <Border Grid.Row="0" Padding="28,22,28,10" Background="Transparent">
+            <DockPanel LastChildFill="True" MaxWidth="1012">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="StatusPill" CornerRadius="16" Background="#1B2230" Padding="14,8" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="#7A8496" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="TxtConn" Text="未连接" FontSize="15" FontWeight="SemiBold" Foreground="#C9D1DE" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="BtnConnect" Content="重新连接" Style="{StaticResource PillButton}" Click="BtnConnect_Click"/>
+                </StackPanel>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="Assets/opmibar-64.png" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="opmibar" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextMain}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtDevice" Text="小米家庭音响电脑控制台  ·  10:48:B1:57:09:EF  ·  蓝牙 GAIA 直连" Style="{StaticResource Hint}" Margin="17,4,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer x:Name="MainScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,8,28,24">
+            <StackPanel MaxWidth="1012" HorizontalAlignment="Stretch">
+
+                <!-- 第一行：主音量 + 低音 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="主音量" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="MASTER VOLUME" FontSize="11.5" Foreground="#5E6879" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Slider x:Name="VolumeSlider" Style="{StaticResource ModernSlider}" Minimum="0" Maximum="31" Value="14"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,22,0,8" ValueChanged="VolumeSlider_ValueChanged"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="低音强度" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtWooferState" Text="检查中…" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="#FBBF24" VerticalAlignment="Bottom" Margin="8,0,0,3"/>
+                                    </StackPanel>
+                                    <TextBlock Text="BASS / SUBWOOFER" FontSize="11.5" Foreground="#5E6879" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="BtnReconnectWoofer" Grid.Column="1" Content="重连" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                        FontSize="13.5" Padding="14,7" Style="{StaticResource PillButton}" Click="BtnReconnectWoofer_Click"/>
+                            </Grid>
+                            <Slider x:Name="WooferSlider" Style="{StaticResource ModernSlider}" Minimum="0" Maximum="31" Value="16"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,22,0,8" ValueChanged="WooferSlider_ValueChanged"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 音效风格 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel LastChildFill="False">
+                            <WrapPanel x:Name="EqChips" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <TextBlock Text="音效风格" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="SOUND STYLE  ·  5-BAND EQ  ·  拖动圆点调节" FontSize="11.5" Foreground="#5E6879" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Border CornerRadius="14" Background="#11151C" BorderBrush="#202736" BorderThickness="1" Margin="0,12,0,0">
+                            <Grid>
+                                <local:EqCurveView x:Name="EqCurve" Height="312" Margin="8,8,10,4"/>
+                                <Border x:Name="EqMsgBanner" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                        Margin="12,0,12,8" Background="#F21A2029" BorderBrush="#3A3222" BorderThickness="1" CornerRadius="10" Padding="12,5">
+                                    <TextBlock x:Name="TxtEqStatus" FontSize="13" Foreground="#FFB27A" TextWrapping="Wrap" TextAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 第三行：开关 + 设备信息 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="开关设置" Style="{StaticResource CardTitle}" Margin="0,0,0,14"/>
+                            <CheckBox x:Name="ChkPrivate" Style="{StaticResource ToggleSwitch}" Content="私人模式" Click="ChkPrivate_Click"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="66,8,0,0"
+                                       Text="开启后，没和音响配对过的手机/设备搜不到它（已配对的这台电脑不受影响）。音箱上同时按「播放/暂停 + 下一曲」也能开关。"/>
+                            <Border Height="1" Background="#222A38" Margin="0,16,0,16"/>
+                            <CheckBox x:Name="ChkTone" Style="{StaticResource ToggleSwitch}" Content="低音炮连接提示音" Click="ChkTone_Click"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="66,8,0,0" Text="低音炮连上音响时，音响会“叮”一声提示。"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="设备信息" Style="{StaticResource CardTitle}" Margin="0,0,0,14"/>
+                            <TextBlock x:Name="TxtVersion" Text="固件版本：读取中…" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="TxtModel" Text="模组：—" Style="{StaticResource Hint}" Margin="0,0,0,16"/>
+                            <WrapPanel>
+                                <Button x:Name="BtnRefresh" Content="刷新全部信息" Style="{StaticResource AccentButton}" Margin="0,0,12,8" Click="BtnRefresh_Click"/>
+                                <Button x:Name="BtnReset" Content="恢复出厂设置" Style="{StaticResource DangerButton}" Margin="0,0,0,8" Click="BtnReset_Click"/>
+                            </WrapPanel>
+                            <Border Height="1" Background="#222A38" Margin="0,10,0,12"/>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="固件升级：刷写需要专用 .dfu 固件包，刷坏会让音响变砖，本工具暂只提供查看版本，不提供刷写。"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 日志 -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,6">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="清空" FontSize="13" Padding="12,5" Style="{StaticResource PillButton}" Click="BtnClearLog_Click"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="通信日志" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="GAIA 指令收发记录" FontSize="12.5" Foreground="#5E6879" VerticalAlignment="Bottom" Margin="12,0,0,3"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBox x:Name="TxtLog" IsReadOnly="True" FontFamily="Consolas" FontSize="12.5" Height="140"
+                                 Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"
+                                 Background="#0F131A" BorderBrush="#222A38" Foreground="#8D99AB" Padding="12,8"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141519"/>
+      <stop offset="1" stop-color="#060709"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="80" x2="512" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE278"/>
+      <stop offset="1" stop-color="#FFB020"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="1 0 0 0 1  0 1 0 0 0.68  0 0 1 0 0.18  0 0 0 0.55 0"/>
+    </filter>
+    <clipPath id="clip"><rect x="0" y="0" width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
+    <rect x="2.5" y="2.5" width="507" height="507" rx="110" fill="none" stroke="#FFC83C" stroke-opacity="0.24" stroke-width="2.2"/>
+    <path d="M-30 375 C100 380 190 300 300 285 C405 270 455 330 560 330" fill="none" stroke="#FFBE46" stroke-opacity="0.58" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-30 300 C95 150 210 95 300 170 C365 225 392 320 470 350 C510 366 540 360 560 345" fill="none" stroke="#FFC83C" stroke-width="36" stroke-linecap="round" filter="url(#glow)"/>
+    <path d="M-30 300 C95 150 210 95 300 170 C365 225 392 320 470 350 C510 366 540 360 560 345" fill="none" stroke="url(#gold)" stroke-width="36" stroke-linecap="round"/>
+    <path d="M-30 300 C95 150 210 95 300 170 C365 225 392 320 470 350 C510 366 540 360 560 345" fill="none" stroke="#FFF6C8" stroke-opacity="0.67" stroke-width="9" stroke-linecap="round"/>
+    <g fill="#FFF0B4">
+      <circle cx="96" cy="180" r="11"/><circle cx="210" cy="132" r="11"/><circle cx="300" cy="170" r="11"/><circle cx="398" cy="312" r="11"/><circle cx="470" cy="350" r="11"/>
+    </g>
+  </g>
+</svg>
