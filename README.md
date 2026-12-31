@@ -55,7 +55,7 @@
 
 | 平台 | 目录 | 技术栈 | 状态 |
 |---|---|---|---|
-| **Windows** | `windows/Opmibar/` | C# / .NET 8 / WPF，WinRT 蓝牙 RFCOMM | ✅ 已真机验证（截图即真实设备） |
+| **Windows** | `windows/Opmibar/` | C# / .NET Framework 4.8 / WPF，WinRT 蓝牙 RFCOMM | ✅ 已真机验证（截图即真实设备） |
 | **Android** | `android/` | 原生 Java + WebView（复用 `web/index.html`），`BluetoothSocket` RFCOMM | ✅ 已在真机（小米手机 / Android 17，固件 v5.1.2 音响）安装实测：连接、读取状态、拖动滑块与 EQ 曲线写入均正常（见截图） |
 | **Linux** | `linux-macos/opmibar.py` | Python 3 标准库（`AF_BLUETOOTH` RFCOMM）+ 浏览器界面 | ⚠️ 代码已写好，开发机为 Windows，**尚未在 Linux 实机验证** |
 | **macOS** | `linux-macos/opmibar.py` | 同上，蓝牙走 PyObjC IOBluetooth（或 `--serial` 串口） | ⚠️ 实验性，尚未在 macOS 实机验证 |
@@ -90,7 +90,7 @@
 ### Windows
 
 1. 从本仓库的 [Releases](../../releases) 下载 `opmibar-v1.5.1-windows-x64.zip`，解压后双击 **`opmibar.exe`**。
-2. 需要安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)（开发机上已装好）。
+2. 无需安装任何组件——程序基于 Windows 10/11 系统自带的 .NET Framework 4.8 构建（Win10 19041 及以上）。
 3. 先在 Windows「蓝牙和其他设备」里配对并连接「小米家庭音响」，再打开 opmibar；右上角显示绿色「已连接」即可使用。
 
 > 提示：原版手机 App 里开启「私密模式」后，未配对的设备搜不到音响；在 opmibar 里关掉「私人模式」即可让手机重新搜到。
@@ -134,7 +134,7 @@ python3 linux-macos/opmibar.py
 ```powershell
 cd windows/Opmibar
 dotnet build -c Release            # 或 dotnet publish -c Release -o publish
-# 输出：bin/Release/net8.0-windows10.0.19041.0/opmibar.exe
+# 输出：bin/Release/ 下的 opmibar.exe（目标框架为系统自带的 .NET Framework 4.8）
 ```
 
 调试参数：`opmibar.exe --shot out.png` 渲染整窗截图；`opmibar.exe --selftest` 在真机上跑完整读写自检并输出 `selftest.log`。

@@ -113,7 +113,7 @@ public sealed class EqCurveView : FrameworkElement
         if (!GetPlot(out _, out _, out double top, out double bottom)) return 0;
         double plotH = bottom - top;
         double db = MinDb + (bottom - y) / plotH * (MaxDb - MinDb);
-        return Math.Clamp((int)Math.Round(db), (int)MinDb, (int)MaxDb);
+        return Compat.Clamp((int)Math.Round(db), (int)MinDb, (int)MaxDb);
     }
 
     // ----- 鼠标拖动 -----
@@ -217,7 +217,7 @@ public sealed class EqCurveView : FrameworkElement
         double plotW = right - left, plotH = bottom - top;
         if (plotW <= 10 || plotH <= 10) return;
 
-        double Y(double db) => bottom - (Math.Clamp(db, MinDb, MaxDb) - MinDb) / (MaxDb - MinDb) * plotH;
+        double Y(double db) => bottom - (Compat.Clamp(db, MinDb, MaxDb) - MinDb) / (MaxDb - MinDb) * plotH;
         double X(int i) => left + plotW * i / 4.0;
 
         var g = Gains;
@@ -316,7 +316,7 @@ public sealed class EqCurveView : FrameworkElement
             var ft = new FormattedText(vt, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, ValueFace, 12, new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x74)), dpi);
             // 两端频段的数值放到圆点内侧，避免压到纵轴刻度 / 卡片边缘
             double tx = i == 0 ? p.X + 12 : i == 4 ? p.X - ft.Width - 12 : p.X - ft.Width / 2;
-            tx = Math.Clamp(tx, 4, w - ft.Width - 4);
+            tx = Compat.Clamp(tx, 4, w - ft.Width - 4);
             double ty = p.Y - ft.Height - 10;
             if (ty < 2) ty = p.Y + 10;
             dc.DrawText(ft, new Point(tx, ty));

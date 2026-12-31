@@ -164,7 +164,7 @@ public sealed class GaiaClient : IDisposable
         {
             while (!ct.IsCancellationRequested)
             {
-                int n = await _in.ReadAsync(tmp.AsMemory(0, tmp.Length), ct);
+                int n = await _in.ReadAsync(tmp, 0, tmp.Length, ct);
                 if (n <= 0) break;
                 for (int i = 0; i < n; i++) pending.Add(tmp[i]);
 

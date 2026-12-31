@@ -212,7 +212,7 @@ public partial class MainWindow : Window
             {
                 var st = JsonSerializer.Deserialize<PersistedState>(File.ReadAllText(StatePath));
                 if (st?.Custom != null && st.Custom.Length == 5)
-                    _customGains = st.Custom.Select(v => Math.Clamp(v, BandGainMin, BandGainMax)).ToArray();
+                    _customGains = st.Custom.Select(v => Compat.Clamp(v, BandGainMin, BandGainMax)).ToArray();
                 if (st != null) { _lastVol = st.Vol; _lastWoofer = st.Woofer; }
             }
         }
@@ -818,7 +818,7 @@ public partial class MainWindow : Window
     {
         var from = EqCurve.Gains ?? Enumerable.Repeat(0.0, 5).ToArray();
         _curveFrom = (double[])from.Clone();
-        _curveTo = target.Select(v => (double)Math.Clamp(v, BandGainMin, BandGainMax)).ToArray();
+        _curveTo = target.Select(v => (double)Compat.Clamp(v, BandGainMin, BandGainMax)).ToArray();
         _curveStart = DateTime.UtcNow;
         _curveTimer.Stop();
         _curveTimer.Start();
@@ -853,12 +853,12 @@ public partial class MainWindow : Window
         {
             var baseG = CurrentUiGains();
             var copy = new int[5];
-            for (int i = 0; i < 5; i++) copy[i] = Math.Clamp(baseG[i], BandGainMin, BandGainMax);
+            for (int i = 0; i < 5; i++) copy[i] = Compat.Clamp(baseG[i], BandGainMin, BandGainMax);
             _customGains = copy;
             _uiKey = "custom";
             _deviceLabel = "自定义";
         }
-        _customGains[band] = Math.Clamp(gain, BandGainMin, BandGainMax);
+        _customGains[band] = Compat.Clamp(gain, BandGainMin, BandGainMax);
 
         _curveTimer.Stop();
         EqCurve.Gains = _customGains.Select(v => (double)v).ToArray();
@@ -1022,7 +1022,7 @@ public partial class MainWindow : Window
                 if (r != null && r.Ok && r.Data.Length >= 4)
                 {
                     short val = (short)((r.Data[2] << 8) | r.Data[3]);
-                    gains[b] = Math.Clamp((int)Math.Round(val / 60.0), BandGainMin, BandGainMax);
+                    gains[b] = Compat.Clamp((int)Math.Round(val / 60.0), BandGainMin, BandGainMax);
                 }
                 else { allOk = false; break; }
             }
