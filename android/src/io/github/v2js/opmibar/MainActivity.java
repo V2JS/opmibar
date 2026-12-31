@@ -6,6 +6,8 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.Intent;
+import android.content.Context;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
@@ -13,7 +15,6 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -42,6 +43,7 @@ public class MainActivity extends Activity {
     private BluetoothSocket socket;
     private OutputStream out;
     private volatile boolean running;
+    private DeviceRefreshReceiver devReceiver;
 
     OutputStream getOut() { return out; }
 
@@ -60,11 +62,42 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         web.addJavascriptInterface(new Bridge(this), "opmibar");
         web.setWebViewClient(new LinkWebViewClient(this));
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new OpmibarChromeClient());
         setContentView(web);
         web.loadUrl("file:///android_asset/www/index.html");
 
+        // 监听蓝牙配对/开关变化：用户去系统设置配对完音响后，列表会自动刷新，无需重开 App
+        devReceiver = new DeviceRefreshReceiver(this);
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
+        filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+        filter.addAction(BluetoothDevice.ACTION_NAME_CHANGED);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(devReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(devReceiver, filter);
+            }
+        } catch (Exception ignored) {
+        }
+
         ensurePermission();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从系统蓝牙设置切回本 App 时立即刷新设备列表
+        js("window.opmibarReloadDevices && window.opmibarReloadDevices()");
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (devReceiver != null) {
+            try { unregisterReceiver(devReceiver); } catch (Exception ignored) { }
+        }
+        closeSocket();
+        super.onDestroy();
     }
 
     boolean hasBtPermission() {

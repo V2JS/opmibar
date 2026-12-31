@@ -38,12 +38,46 @@
   button:active{opacity:.68}
   button:disabled{opacity:.45;cursor:default}
   button.gold{background:linear-gradient(90deg,#ff9a3d,#ff5a00);color:#fff;font-weight:700}
-  /* 设备条 */
-  .connbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-  select,input[type=text]{font-family:inherit;font-size:14px;color:var(--text);background:#141923;border:1px solid var(--border);border-radius:10px;padding:9px 10px;outline:none;min-width:0}
-  select{flex:1 1 220px;max-width:100%}
-  #macInput{flex:1 1 190px;max-width:100%}
-  select:focus,input:focus{border-color:#ffb020}
+  /* 设备选择条 */
+  .connbar{display:flex;gap:10px;align-items:stretch;margin-bottom:14px}
+  .devpicker{flex:1;display:flex;align-items:center;gap:11px;min-width:0;text-align:left;background:#141923;border:1px solid var(--border);border-radius:14px;padding:10px 12px;color:var(--text);transition:border-color .15s,background .15s}
+  .devpicker:hover{border-color:#3b475c;background:#161d29}
+  .devpicker:disabled{opacity:.72;cursor:default}
+  .devicon{width:36px;height:36px;border-radius:12px;background:#1d2635;display:flex;align-items:center;justify-content:center;flex:none;color:#ffb020}
+  .devicon svg{width:19px;height:19px;fill:currentColor;display:block}
+  .devtext{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}
+  .devname{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .devmac{font-size:12px;color:var(--sub);letter-spacing:.4px;font-family:Consolas,"SF Mono",Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .devchev{color:#8c95a6;font-size:11px;flex:none}
+  .connbar .gold{padding:0 20px;border-radius:14px;font-size:15px}
+  .connbar #btnBtSettings{border-radius:14px;font-size:14px}
+  @media(max-width:560px){.connbar{flex-wrap:wrap}.devpicker{flex:1 1 100%}.connbar .gold{flex:1}.connbar #btnBtSettings{flex:1}}
+  /* 设备选择弹层 */
+  .sheet-mask{position:fixed;inset:0;background:rgba(4,6,10,.66);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:60;display:none;align-items:flex-end;justify-content:center}
+  .sheet-mask.show{display:flex;animation:fadeIn .16s ease}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes sheetUp{from{transform:translateY(26px);opacity:.55}to{transform:none;opacity:1}}
+  .sheet{width:100%;max-width:480px;max-height:82vh;display:flex;flex-direction:column;background:#151a23;border:1px solid #2a3444;border-bottom:0;border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.55);animation:sheetUp .2s ease}
+  @media(min-width:641px){.sheet-mask{align-items:center}.sheet{border-radius:20px;border-bottom:1px solid #2a3444;max-height:72vh}}
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;padding:2px 4px 10px}
+  .sheet-title{font-size:17px;font-weight:700}
+  .sheet-sub{font-size:12px;color:var(--dim);margin-top:3px}
+  .sheet-close{width:32px;height:32px;border-radius:16px;background:#1f2634;color:#c9d1de;padding:0;font-size:13px;flex:none}
+  .sheet-list{overflow:auto;margin:2px 0 4px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+  .dev-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#11161f;border:1px solid #222b39;border-radius:14px;padding:11px 12px;color:var(--text);flex:none}
+  .dev-item:hover{border-color:#3a465a;background:#141b26}
+  .dev-item.active{border-color:#ff9a3d;background:#1e1a16}
+  .dev-item .devicon{width:34px;height:34px;border-radius:11px}
+  .dev-item .check{margin-left:auto;color:#ffb020;font-weight:700;font-size:15px;flex:none}
+  .sheet-empty{text-align:center;color:var(--sub);font-size:13.5px;line-height:1.9;padding:18px 10px;border:1px dashed #2a3444;border-radius:14px;background:#11161f}
+  .sheet-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .sheet-tools button{flex:1;font-size:13.5px;padding:10px 12px}
+  .sheet-manual{margin-top:10px;padding-top:10px;border-top:1px solid #222a38}
+  .sheet-manual label{font-size:12px;color:var(--sub);display:block;margin-bottom:6px}
+  .manual-row{display:flex;gap:8px}
+  .manual-row input{flex:1;font-size:14px;color:var(--text);background:#11161f;border:1px solid #222b39;border-radius:10px;padding:9px 10px;outline:none;min-width:0;font-family:Consolas,Menlo,monospace;letter-spacing:.4px}
+  .manual-row input:focus{border-color:#ffb020}
+  .manual-row button{flex:none;font-size:13px;padding:9px 14px}
   /* 卡片 */
   .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px 18px 16px;margin-bottom:14px}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -119,11 +153,40 @@
     </div>
   </div>
 
+  <!-- 设备选择 -->
   <div class="connbar" id="connbar">
-    <select id="devSelect" title="选择已配对的音响"><option value="">正在查找已配对设备…</option></select>
-    <input id="macInput" type="text" placeholder="或输入 MAC，如 10:48:B1:57:09:EF" autocomplete="off" spellcheck="false">
+    <button id="devPickerBtn" class="devpicker" type="button" title="选择已配对的蓝牙音响">
+      <span class="devicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2h-.9v8.1L6.9 5.4 5.5 6.8 10.7 12l-5.2 5.2 1.4 1.4 4.8-4.7V22h.9l5.8-5.8-4.5-4.2 4.5-4.2L12.6 2zm1.3 3.9l1.9 1.9-1.9 1.8V5.9zm0 10.3l1.9 1.9-1.9 1.8v-3.7z"/></svg></span>
+      <span class="devtext"><span id="devName" class="devname">正在查找已配对设备…</span><span id="devMac" class="devmac">蓝牙音响</span></span>
+      <span class="devchev">▼</span>
+    </button>
     <button id="btnConnect" class="gold" type="button">连接</button>
     <button id="btnBtSettings" type="button" style="display:none">蓝牙设置</button>
+  </div>
+
+  <!-- 设备选择弹层 -->
+  <div id="devSheetMask" class="sheet-mask">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="选择蓝牙音响">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">选择蓝牙音响</div>
+          <div class="sheet-sub">已配对的设备会自动刷新，新配对的会直接出现在这里</div>
+        </div>
+        <button id="btnSheetClose" class="sheet-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="devList" class="sheet-list"></div>
+      <div class="sheet-tools">
+        <button id="btnDevRefresh" type="button">刷新列表</button>
+        <button id="btnSheetBtSettings" type="button" style="display:none">系统蓝牙设置</button>
+      </div>
+      <div class="sheet-manual">
+        <label for="macInput">找不到？手动输入音响 MAC 地址</label>
+        <div class="manual-row">
+          <input id="macInput" type="text" placeholder="如 10:48:B1:57:09:EF" autocomplete="off" spellcheck="false">
+          <button id="btnUseMac" type="button">使用此地址</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="row2">
@@ -258,6 +321,7 @@ function log(text) {
   const el = $("log");
   el.textContent = logLines.join("\n");
   el.scrollTop = el.scrollHeight;
+  try { console.log(text); } catch (e) { }
 }
 
 /* ---------- toast / banner ---------- */
@@ -1015,6 +1079,7 @@ function resetUiDisconnected() {
   setSubStatus("未连接", "muted");
   $("verText").textContent = "固件版本 —";
   $("metaText").textContent = "连接后读取设备信息";
+  renderDevicePicker();
 }
 
 let connecting = false;
@@ -1023,9 +1088,10 @@ async function connectOrDisconnect() {
     await transport.disconnect();
     return;
   }
-  const mac = ($("devSelect").value || $("macInput").value || "").trim().toUpperCase();
+  const mac = (manualMac || selectedMac || $("macInput").value || "").trim().toUpperCase();
   if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) {
-    toast("请先选择已配对的音响，或输入正确的 MAC 地址（如 10:48:B1:57:09:EF）", "warn", 4000);
+    toast("请先点上方选择已配对的音响，或手动输入正确的 MAC 地址", "warn", 4000);
+    if (!devices.length) openDeviceSheet();
     return;
   }
   state.mac = mac;
@@ -1037,6 +1103,7 @@ async function connectOrDisconnect() {
 }
 $("btnConnect").addEventListener("click", connectOrDisconnect);
 $("btnBtSettings").addEventListener("click", () => transport && transport.openSettings && transport.openSettings());
+$("btnSheetBtSettings").addEventListener("click", () => transport && transport.openSettings && transport.openSettings());
 
 function onTransportState(s, msg) {
   log("蓝牙状态：" + s + (msg ? " " + msg : ""));
@@ -1048,6 +1115,7 @@ function onTransportState(s, msg) {
     updateConnUi("connected", "已连接");
     $("btnConnect").textContent = "断开"; $("btnConnect").disabled = false;
     $("btnRefresh").textContent = "刷新";
+    renderDevicePicker();
     toast("已连接音响", "ok", 1800);
     refreshAll();
   } else if (s === "disconnected" || s === "error") {
@@ -1056,30 +1124,126 @@ function onTransportState(s, msg) {
     resetUiDisconnected();
     connecting = false;
     gaia.reset();
+    refreshDevices(true);
   }
 }
 
-async function loadDevices() {
-  const sel = $("devSelect");
+/* ---------- 已配对设备列表（自动刷新） ---------- */
+let devices = [];
+let devicesSig = "";
+let selectedMac = "";
+let manualMac = "";
+
+function normMac(v) { return String(v || "").trim().toUpperCase().replace(/-/g, ":"); }
+function deviceName(d) { return d && d.name ? d.name : "未知设备"; }
+function sortDevices(list) {
+  const score = d => /小米|soundbar|mibar|家庭音响/i.test(d.name || "") ? 0 : 1;
+  return list.slice().sort((a, b) => score(a) - score(b) || String(a.name || "").localeCompare(String(b.name || ""), "zh"));
+}
+function selectedDevice() { return devices.find(d => normMac(d.mac) === selectedMac) || null; }
+
+function renderDevicePicker() {
+  const btn = $("devPickerBtn"), nameEl = $("devName"), macEl = $("devMac");
+  if (state.connected) {
+    const cur = devices.find(d => normMac(d.mac) === normMac(state.mac));
+    nameEl.textContent = cur ? deviceName(cur) : "蓝牙音响";
+    macEl.textContent = state.mac + " · 已连接";
+    btn.disabled = true;
+    return;
+  }
+  btn.disabled = connecting;
+  const cur = selectedDevice();
+  if (cur) {
+    nameEl.textContent = deviceName(cur);
+    macEl.textContent = cur.mac;
+  } else if (manualMac) {
+    nameEl.textContent = "手动指定的设备";
+    macEl.textContent = manualMac;
+  } else if (devices.length === 0) {
+    nameEl.textContent = "没有找到已配对设备";
+    macEl.textContent = "点这里查看 / 去系统蓝牙里配对";
+  } else {
+    nameEl.textContent = "选择蓝牙音响";
+    macEl.textContent = "共 " + devices.length + " 台已配对设备";
+  }
+}
+
+function renderDeviceList() {
+  const box = $("devList");
+  box.innerHTML = "";
+  if (!devices.length) {
+    const empty = document.createElement("div");
+    empty.className = "sheet-empty";
+    empty.innerHTML = "还没有已配对的蓝牙设备。<br>请先在「系统蓝牙设置」里配对「小米家庭音响」，<br>配对完成后会自动出现在这里。";
+    box.appendChild(empty);
+    return;
+  }
+  const btIcon = '<span class="devicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2h-.9v8.1L6.9 5.4 5.5 6.8 10.7 12l-5.2 5.2 1.4 1.4 4.8-4.7V22h.9l5.8-5.8-4.5-4.2 4.5-4.2L12.6 2zm1.3 3.9l1.9 1.9-1.9 1.8V5.9zm0 10.3l1.9 1.9-1.9 1.8v-3.7z"/></svg></span>';
+  for (const d of devices) {
+    const mac = normMac(d.mac);
+    const active = mac === selectedMac;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "dev-item" + (active ? " active" : "");
+    b.innerHTML = btIcon + '<span class="devtext"><span class="devname"></span><span class="devmac"></span></span><span class="check">' + (active ? "✓" : "") + "</span>";
+    b.querySelector(".devname").textContent = deviceName(d);
+    b.querySelector(".devmac").textContent = d.mac;
+    b.addEventListener("click", () => {
+      manualMac = "";
+      selectedMac = mac;
+      closeDeviceSheet();
+      renderDevicePicker();
+      renderDeviceList();
+    });
+    box.appendChild(b);
+  }
+}
+
+async function refreshDevices(force) {
   try {
-    const devs = await transport.listDevices();
-    sel.innerHTML = "";
-    if (!devs || !devs.length) {
-      const o = document.createElement("option"); o.value = ""; o.textContent = "(没有找到已配对设备，请先在系统蓝牙里配对)"; sel.appendChild(o);
-    } else {
-      for (const d of devs) {
-        const o = document.createElement("option");
-        o.value = d.mac; o.textContent = `${d.name || "未知设备"} · ${d.mac}`;
-        sel.appendChild(o);
-      }
-      // 优先选小米家庭音响
-      const pref = devs.find(d => /小米|soundbar|mibar|家庭音响/i.test(d.name || "")) || devs[0];
-      sel.value = pref.mac;
+    let list = await transport.listDevices();
+    if (!Array.isArray(list)) list = [];
+    list = list.filter(d => d && d.mac).map(d => ({ name: d.name || "", mac: normMac(d.mac) }));
+    const sig = JSON.stringify(list);
+    if (!force && sig === devicesSig) return;
+    devices = sortDevices(list);
+    devicesSig = sig;
+    if (!selectedMac || (!manualMac && !devices.some(d => normMac(d.mac) === selectedMac))) {
+      const pref = devices.find(d => /小米|soundbar|mibar|家庭音响/i.test(d.name || "")) || devices[0];
+      selectedMac = pref ? normMac(pref.mac) : (manualMac || "");
     }
+    renderDevicePicker();
+    renderDeviceList();
   } catch (e) {
     log("获取设备列表失败：" + e.message);
   }
 }
+
+function openDeviceSheet() {
+  if (state.connected) return;
+  renderDeviceList();
+  $("devSheetMask").classList.add("show");
+  refreshDevices(true);
+}
+function closeDeviceSheet() { $("devSheetMask").classList.remove("show"); }
+
+$("devPickerBtn").addEventListener("click", openDeviceSheet);
+$("btnSheetClose").addEventListener("click", closeDeviceSheet);
+$("devSheetMask").addEventListener("click", e => { if (e.target === $("devSheetMask")) closeDeviceSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDeviceSheet(); });
+$("btnDevRefresh").addEventListener("click", async () => {
+  await refreshDevices(true);
+  toast(devices.length ? `已刷新，共 ${devices.length} 台已配对设备` : "没有找到已配对设备", devices.length ? "ok" : "warn", 1800);
+});
+$("btnUseMac").addEventListener("click", () => {
+  const mac = normMac($("macInput").value);
+  if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) { toast("MAC 地址格式不对，例如 10:48:B1:57:09:EF", "warn", 2600); return; }
+  manualMac = mac;
+  selectedMac = mac;
+  closeDeviceSheet();
+  renderDevicePicker();
+  toast("已使用手动指定的 MAC 地址", "ok", 1800);
+});
 
 /* ---------- 启动 ---------- */
 async function boot() {
@@ -1088,9 +1252,9 @@ async function boot() {
   if (isAndroid) {
     transport = new AndroidTransport();
     $("btnBtSettings").style.display = "";
+    $("btnSheetBtSettings").style.display = "";
   } else if (params.get("mock") === "1") {
     transport = new MockTransport();
-    $("macInput").style.display = "none";
   } else if (location.protocol.startsWith("http")) {
     transport = new WebTransport();
     await transport.init();
@@ -1109,8 +1273,14 @@ async function boot() {
   if (window.ResizeObserver) new ResizeObserver(() => resizeCanvas()).observe(eqCanvas);
   window.addEventListener("resize", resizeCanvas);
 
-  window.opmibarReloadDevices = loadDevices;
-  await loadDevices();
+  window.opmibarReloadDevices = () => refreshDevices(true);
+  await refreshDevices(true);
+  // 未连接时自动刷新设备列表：Android 每 2 秒、桌面每 5 秒；Android 端还会在配对广播 / 回到前台时立即刷新
+  setInterval(() => {
+    if (document.hidden || state.connected || connecting) return;
+    refreshDevices(false);
+  }, isAndroid ? 2000 : 5000);
+  if (params.get("sheet") === "1") setTimeout(openDeviceSheet, 500);
   if (params.get("mock") === "1" || params.get("auto") === "1") {
     setTimeout(connectOrDisconnect, 200);
   }
