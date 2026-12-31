@@ -336,25 +336,39 @@ public partial class MainWindow : Window
                 WooferSlider.Maximum = _maxVol;
             }
 
-            // 3) 主音量 0x0806
-            var vol = await _client.RequestAsync(0x0806);
-            if (vol != null && vol.Ok && vol.Data.Length >= 1)
+            // 3) 主音量：原版从 0x0816 系统跟踪信息取（按当前音源 volumeOfSource）；解析失败再退回 0x0806
+            var tr = await ReadTrace816Async();
+            if (tr.vol != null)
             {
-                _lastVol = vol.Data[0];
-                SetVolumeUi(vol.Data[0]);
+                _lastVol = tr.vol.Value;
+                SetVolumeUi(tr.vol.Value);
             }
             else
             {
-                string why = vol == null ? "无应答" : GaiaReply.StatusName(vol.Status);
-                AppendLog($"读取主音量失败：{why}（放点声音后再刷新即可读到）。");
+                var vol = await _client.RequestAsync(0x0806);
+                if (vol != null && vol.Ok && vol.Data.Length >= 1)
+                {
+                    _lastVol = vol.Data[0];
+                    SetVolumeUi(vol.Data[0]);
+                }
+                else
+                {
+                    string why = vol == null ? "无应答" : GaiaReply.StatusName(vol.Status);
+                    AppendLog($"读取主音量失败：{why}。");
+                }
             }
 
-            // 4) 低音炮音量 0x080D
-            var woofer = await _client.RequestAsync(0x080D);
-            if (woofer != null && woofer.Ok && woofer.Data.Length >= 1 && woofer.Data[0] != 0xFF)
+            // 4) 低音炮音量：优先用 0x0816 的 Subwoofer 值（空闲也能读到），否则读 0x080D
+            int? wooferVal = tr.woofer;
+            if (wooferVal == null)
             {
-                _lastWoofer = woofer.Data[0];
-                SetWooferUi(woofer.Data[0]);
+                var woofer = await _client.RequestAsync(0x080D);
+                if (woofer != null && woofer.Ok && woofer.Data.Length >= 1 && woofer.Data[0] != 0xFF) wooferVal = woofer.Data[0];
+            }
+            if (wooferVal != null)
+            {
+                _lastWoofer = wooferVal.Value;
+                SetWooferUi(wooferVal.Value);
             }
             else
             {
@@ -436,6 +450,87 @@ public partial class MainWindow : Window
         _volTimer.Start();
     }
 
+    // ---------- 0x0816 系统跟踪信息（原版 TraceInfo0x816） ----------
+
+    sealed class Trace816
+    {
+        public int AudioSource = -1;
+        public bool HasRouting, HasSubwoofer, HasSoundBar;
+        public int[] SysVol = new int[4];    // 顺序：0=spdif 1=主蓝牙 2=副蓝牙 3=模拟(aux)
+        public int[] WooferVol = new int[4];
+        public bool Complete => HasRouting && HasSubwoofer && HasSoundBar;
+    }
+
+    static Trace816 ParseTrace816(byte[] d)
+    {
+        var t = new Trace816();
+        if (d == null || d.Length < 4 || d[0] != 1) return t;   // 首字节：版本号(1)
+        int i = 1;
+        while (i + 3 < d.Length)
+        {
+            int id = d[i] & 0x0F;      // 低 4 位 = 块 ID，高 4 位 = size，随后 2 字节时间戳
+            i += 3;
+            if (id == 0 && i + 10 <= d.Length)       // AudioRouting（10 字节）
+            {
+                t.AudioSource = d[i] & 0x0F;
+                t.HasRouting = true;
+                i += 10;
+            }
+            else if (id == 1 && i + 7 <= d.Length)   // Subwoofer（7 字节）
+            {
+                t.WooferVol[0] = d[i + 2]; t.WooferVol[1] = d[i + 3];
+                t.WooferVol[2] = d[i + 4]; t.WooferVol[3] = d[i + 5];
+                t.HasSubwoofer = true;
+                i += 7;
+            }
+            else if (id == 2 && i + 14 <= d.Length)  // SoundBar（14 字节）
+            {
+                t.SysVol[0] = d[i]; t.SysVol[1] = d[i + 1];
+                t.SysVol[2] = d[i + 2]; t.SysVol[3] = d[i + 3];
+                t.HasSoundBar = true;
+                i += 14;
+            }
+            else break;
+        }
+        return t;
+    }
+
+    // 原版 volumeOfSource：audio_source 2=模拟(aux) 3=SPDIF 5=AG1(主蓝牙) 6=AG2(副蓝牙) → 数组下标
+    static int TraceSourceIndex(int source) => source switch { 2 => 3, 3 => 0, 5 => 1, 6 => 2, _ => -1 };
+
+    async Task<(int? vol, int? woofer, int source)> ReadTrace816Async()
+    {
+        try
+        {
+            var r = await _client.RequestAsync(0x0816);
+            if (r == null || !r.Ok || r.Data.Length < 20) return (null, null, -1);
+            var t = ParseTrace816(r.Data);
+            if (!t.Complete) return (null, null, -1);
+            int idx = TraceSourceIndex(t.AudioSource);
+            // 原版对 audio_source=0（空闲无音源）返回 -1 不更新；这里退回主蓝牙通道，空闲也能读到当前音量
+            if (idx < 0) idx = 1;
+            int? vol = t.SysVol[idx] >= 0 && t.SysVol[idx] <= _maxVol ? t.SysVol[idx] : (int?)null;
+            int? wo = t.WooferVol[idx] >= 0 && t.WooferVol[idx] <= _maxVol ? t.WooferVol[idx] : (int?)null;
+            return (vol, wo, t.AudioSource);
+        }
+        catch { return (null, null, -1); }
+    }
+
+    // 读当前主音量 / 低音炮档位：优先 0x0816（空闲也能读到），失败再退回 0x0806 / 0x080D
+    async Task<int> ReadVolAnyAsync()
+    {
+        var t = await ReadTrace816Async();
+        int? v = t.vol ?? await ReadByteAsync(0x0806);
+        return v ?? -1;
+    }
+
+    async Task<int> ReadWooferAnyAsync()
+    {
+        var t = await ReadTrace816Async();
+        int? w = t.woofer ?? await ReadByteAsync(0x080D, 0xFF);
+        return w ?? -1;
+    }
+
     async Task<int?> ReadByteAsync(int cmd, int invalid = -1)
     {
         try
@@ -461,23 +556,20 @@ public partial class MainWindow : Window
         int target = Math.Max(0, Math.Min(_maxVol, (int)Math.Round(VolumeSlider.Value)));
         try
         {
-            // 这台固件的"设主音量"命令(0x0808)只回成功、实际不生效；
-            // 真正有效的是相对步进命令 0x0201（00=加大一档，01=减小一档），手机 App 也是这样一档档走的。
-            int? probe = await ReadByteAsync(0x0806);
+            // 原版逻辑：这台固件的"设主音量"命令(0x0808)只回成功不生效，
+            // 真正有效的是相对步进命令 0x0201（00=加大一档，01=减小一档），一格一格调到目标值。
+            var tr = await ReadTrace816Async();
+            int? probe = tr.vol ?? await ReadByteAsync(0x0806);
             int curDev = probe ?? _lastVol;
             if (curDev < 0)
             {
-                AppendLog("调主音量：读不到当前主音量，跳过本次调节（先放点声音再刷新）。");
+                AppendLog("调主音量：读不到当前主音量，跳过本次调节。");
                 return;
             }
             curDev = Math.Max(0, Math.Min(_maxVol, curDev));
 
-            // 固件有个联动：调主音量时会把低音炮档位也一起 +-1。
-            // 但听感上主音量和低音是两套独立调节，所以先记下低音炮当前档位，
-            // 主音量调完后把低音炮补回原值，保证低音强度不变。
-            int? probeW = await ReadByteAsync(0x080D, 0xFF);
-            int wooferBefore = probeW ?? _lastWoofer;
-
+            // 原版固件行为：调主音量时低音炮档位会跟着同增同减（差值不变）。
+            // 这里不做任何补偿，调完读回把低音滑块同步成实际值。
             int delta = target - curDev;
             int steps = Math.Abs(delta);
             if (steps > 0)
@@ -498,31 +590,19 @@ public partial class MainWindow : Window
             }
 
             await Task.Delay(120);
-
-            // 补偿低音：把被主音量带动的低音炮档位调回原值
-            if (wooferBefore >= 0)
-            {
-                int? afterW = await ReadByteAsync(0x080D, 0xFF);
-                if (afterW != null && afterW.Value != wooferBefore)
-                {
-                    int diffW = wooferBefore - afterW.Value;
-                    byte wstep = (byte)(diffW > 0 ? 0x01 : 0x00); // 01=加大，00=减小
-                    for (int i = 0; i < Math.Abs(diffW); i++)
-                    {
-                        var rw = await _client.RequestAsync(0x080E, new[] { wstep });
-                        if (rw == null || !rw.Ok) break;
-                    }
-                    await Task.Delay(100);
-                }
-            }
-
-            int? after = await ReadByteAsync(0x0806);
+            var trAfter = await ReadTrace816Async();
+            int? after = trAfter.vol ?? await ReadByteAsync(0x0806);
+            bool noEffect = steps > 0 && after != null && after.Value == curDev;
             int shown = after ?? Math.Max(0, Math.Min(_maxVol, curDev + delta));
             _lastVol = shown;
             SetVolumeUi(shown);
             await SyncVolWooferUiAsync(skipVolRead: true);
             SaveState();
-            AppendLog($"主音量 → {shown}（低音强度保持 {_lastWoofer}）");
+            int diff = _lastWoofer >= 0 ? _lastWoofer - shown : 0;
+            if (noEffect)
+                AppendLog($"主音量步进已发送，但音响数值没有变化（当前没有音源/未在放音时固件会忽略音量步进，放点声音再试）：{shown}（低音炮 {_lastWoofer}）");
+            else
+                AppendLog($"主音量 → {shown}（低音炮随动 → {_lastWoofer}，差值 {diff:+0;-0;0}）");
         }
         catch (Exception ex) { AppendLog("设置音量出错：" + ex.Message); }
     }
@@ -530,12 +610,13 @@ public partial class MainWindow : Window
     // 读回主音量和低音强度并更新界面
     async Task SyncVolWooferUiAsync(bool skipVolRead = false)
     {
+        var tr = await ReadTrace816Async();
         if (!skipVolRead)
         {
-            int? v = await ReadByteAsync(0x0806);
+            int? v = tr.vol ?? await ReadByteAsync(0x0806);
             if (v != null) { _lastVol = v.Value; SetVolumeUi(v.Value); }
         }
-        int? w = await ReadByteAsync(0x080D, 0xFF);
+        int? w = tr.woofer ?? await ReadByteAsync(0x080D, 0xFF);
         if (w != null) { _lastWoofer = w.Value; SetWooferUi(w.Value); }
     }
 
@@ -571,7 +652,8 @@ public partial class MainWindow : Window
         try
         {
             // 低音炮音量也一样：0x080E 的负载不是目标值，而是 01=加一档、00=减一档（其余值无效）
-            int? probe = await ReadByteAsync(0x080D, 0xFF);
+            var trW = await ReadTrace816Async();
+            int? probe = trW.woofer ?? await ReadByteAsync(0x080D, 0xFF);
             int curDev = probe ?? _lastWoofer;
             if (curDev < 0)
             {
@@ -599,12 +681,17 @@ public partial class MainWindow : Window
             }
 
             await Task.Delay(120);
-            int? after = await ReadByteAsync(0x080D, 0xFF);
+            var trW2 = await ReadTrace816Async();
+            int? after = trW2.woofer ?? await ReadByteAsync(0x080D, 0xFF);
+            bool noEffect = steps > 0 && after != null && after.Value == curDev;
             int shown = after ?? Math.Max(0, Math.Min(_maxVol, curDev + delta));
             _lastWoofer = shown;
             SetWooferUi(shown);
             SaveState();
-            AppendLog($"低音强度 → {shown}");
+            if (noEffect)
+                AppendLog($"低音步进已发送，但音响数值没有变化（当前没有音源/未在放音时固件会忽略步进，放点声音再试）：{shown}");
+            else
+                AppendLog($"低音强度 → {shown}（差值 {shown - _lastVol:+0;-0;0}）");
         }
         catch (Exception ex) { AppendLog("设置低音出错：" + ex.Message); }
     }
@@ -1099,38 +1186,42 @@ public partial class MainWindow : Window
         sb.AppendLine($"apply_default={r3} badge={_deviceLabel} rawEq={_currentRawEq}");
         sb.AppendLine($"status_line={TxtEqStatus.Text}");
 
-        // 5) 主音量步进回归 + 低音独立性：主音量 -2 档再恢复，期间低音档位应保持不变
-        int v0 = (await ReadByteAsync(0x0806)) ?? -1;
-        int w0 = (await ReadByteAsync(0x080D, 0xFF)) ?? -1;
-        sb.AppendLine($"vol_before={v0} woofer_before={w0}");
+        // 5) 0x0816 解析 + 原版联动回归：主音量 -2 档时低音炮应同步 -2（差值保持）；恢复后差值保持
+        var tr0 = await ReadTrace816Async();
+        int v0 = tr0.vol ?? (await ReadByteAsync(0x0806)) ?? -1;
+        int w0 = tr0.woofer ?? (await ReadByteAsync(0x080D, 0xFF)) ?? -1;
+        sb.AppendLine($"trace816_vol={tr0.vol} trace816_woofer={tr0.woofer} trace816_source={tr0.source}");
+        sb.AppendLine($"vol_before={v0} woofer_before={w0} diff={w0 - v0}");
         if (v0 >= 2)
         {
             SetVolumeUi(v0 - 2);
             await ApplyVolumeAsync();
-            int v1 = (await ReadByteAsync(0x0806)) ?? -1;
-            int wAfterVolDown = (await ReadByteAsync(0x080D, 0xFF)) ?? -1;
+            int v1 = await ReadVolAnyAsync();
+            int wAfterVolDown = await ReadWooferAnyAsync();
             SetVolumeUi(v0);
             await ApplyVolumeAsync();
-            int v2 = (await ReadByteAsync(0x0806)) ?? -1;
-            int wAfterVolBack = (await ReadByteAsync(0x080D, 0xFF)) ?? -1;
-            sb.AppendLine($"vol_target={v0 - 2} vol_after_set={v1} vol_restored={v2}");
-            sb.AppendLine($"woofer_after_vol_down={wAfterVolDown} woofer_after_vol_back={wAfterVolBack} woofer_independent={(wAfterVolDown == w0 && wAfterVolBack == w0)}");
+            int v2 = await ReadVolAnyAsync();
+            int wAfterVolBack = await ReadWooferAnyAsync();
+            sb.AppendLine($"vol_target={v0 - 2} vol_after_set={v1} woofer_after_vol_down={wAfterVolDown}");
+            sb.AppendLine($"vol_restored={v2} woofer_after_vol_back={wAfterVolBack}");
+            sb.AppendLine($"link_follows={(wAfterVolDown == w0 - 2)} diff_kept={(wAfterVolBack - v2) == (w0 - v0)}");
         }
-        // 6) 低音步进回归：低音 -2 档再恢复，主音量不受影响
-        int wbase = (await ReadByteAsync(0x080D, 0xFF)) ?? -1;
-        int vBeforeWoofer = (await ReadByteAsync(0x0806)) ?? -1;
+        // 6) 低音步进回归：低音 -2 档再恢复，只改差值，主音量不变
+        int wbase = await ReadWooferAnyAsync();
+        int vBeforeWoofer = await ReadVolAnyAsync();
         if (wbase >= 2)
         {
             SetWooferUi(wbase - 2);
             await ApplyWooferAsync();
-            int w2 = (await ReadByteAsync(0x080D, 0xFF)) ?? -1;
+            int w2 = await ReadWooferAnyAsync();
             SetWooferUi(wbase);
             await ApplyWooferAsync();
-            int w3 = (await ReadByteAsync(0x080D, 0xFF)) ?? -1;
-            int vAfterWoofer = (await ReadByteAsync(0x0806)) ?? -1;
+            int w3 = await ReadWooferAnyAsync();
+            int vAfterWoofer = await ReadVolAnyAsync();
             sb.AppendLine($"woofer_target={wbase - 2} woofer_after_set={w2} woofer_restored={w3} vol_unchanged={(vBeforeWoofer == vAfterWoofer)}");
         }
-        sb.AppendLine($"vol_after_all={await ReadByteAsync(0x0806)} woofer_after_all={await ReadByteAsync(0x080D, 0xFF)}");
+        var trEnd = await ReadTrace816Async();
+        sb.AppendLine($"vol_after_all={await ReadVolAnyAsync()} woofer_after_all={await ReadWooferAnyAsync()} trace816_vol={trEnd.vol} trace816_woofer={trEnd.woofer}");
         sb.AppendLine("log:");
         sb.Append(TxtLog.Text);
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "selftest.log"), sb.ToString());

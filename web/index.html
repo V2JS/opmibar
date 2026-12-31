@@ -439,6 +439,17 @@ class MockTransport {
     switch (cmd) {
       case 0x0304: return [0, 0x00, 0x02, 0x27, 0x17, 0x33, 0x6c, 0x05, 0x12];
       case 0x080c: return ok([d.maxVol + 1]);
+      case 0x0816: {
+        // 模拟原版 TraceInfo0x816：version + AudioRouting(0) + Subwoofer(1) + SoundBar(2)
+        // audio_source: 0=无音源 5=主蓝牙(AG1)；空闲时退回主蓝牙通道的数值
+        const src = d.playing ? 5 : 0;
+        return ok([
+          0x01,
+          0x0a, 0x12, 0x09, src | 0xc0, 0x55, 0x01, 0x02, 0, 0, 0x04, 0x8c, 0, 0,
+          0x71, 0x12, 0x09, 0x01, 0x02, d.woofer, d.woofer, d.woofer, d.woofer, 0x02,
+          0x02, 0x12, 0x09, d.vol, d.vol, d.vol, d.vol, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ]);
+      }
       case 0x0806: return ok([d.vol]);
       case 0x080d: return ok([d.woofer]);
       case 0x0809: return ok([d.sub ? 1 : 0]);
@@ -549,6 +560,49 @@ async function readByte(cmd, invalid = -1) {
   return null;
 }
 
+/* ---------- 0x0816 系统跟踪信息（原版 TraceInfo0x816） ---------- */
+// 返回结构：1 字节版本(1) + 3 个块；每块 3 字节头（低4位=id 高4位=size + 2 字节时间戳）+ 数据
+//   块0 AudioRouting(10B): data[0]低4位=audio_source（0无 2模拟 3SPDIF 5主蓝牙 6副蓝牙）
+//   块1 Subwoofer(7B): [2]=spdif低音 [3]=主蓝牙低音 [4]=副蓝牙低音 [5]=模拟低音
+//   块2 SoundBar(14B): [0]=spdif主音量 [1]=主蓝牙主音量 [2]=副蓝牙主音量 [3]=模拟主音量
+function parseTrace816(data) {
+  const t = { source: -1, sys: null, woofer: null, routing: false, sub: false, bar: false };
+  if (!data || data.length < 4 || data[0] !== 1) return t;
+  let i = 1;
+  while (i + 3 < data.length) {
+    const id = data[i] & 0x0f;
+    i += 3;
+    if (id === 0 && i + 10 <= data.length) {
+      t.source = data[i] & 0x0f; t.routing = true; i += 10;
+    } else if (id === 1 && i + 7 <= data.length) {
+      t.woofer = [data[i + 2], data[i + 3], data[i + 4], data[i + 5]]; t.sub = true; i += 7;
+    } else if (id === 2 && i + 14 <= data.length) {
+      t.sys = [data[i], data[i + 1], data[i + 2], data[i + 3]]; t.bar = true; i += 14;
+    } else break;
+  }
+  return t;
+}
+const TRACE_SRC_INDEX = { 2: 3, 3: 0, 5: 1, 6: 2 }; // 原版 volumeOfSource 的音源映射
+function traceValues(t) {
+  if (!t || !t.routing || !t.sub || !t.bar) return null;
+  // 原版 audio_source=0(空闲) 返回 -1 不更新；这里退回主蓝牙通道，空闲也能读到当前音量
+  let idx = TRACE_SRC_INDEX[t.source];
+  if (idx === undefined) idx = 1;
+  const v = t.sys[idx], w = t.woofer[idx];
+  return {
+    vol: (v >= 0 && v <= state.maxVol) ? v : null,
+    woofer: (w >= 0 && w <= state.maxVol) ? w : null,
+    source: t.source,
+  };
+}
+async function readTrace816() {
+  try {
+    const r = await gaia.request(0x0816);
+    if (!r || !r.ok || r.data.length < 16) return null;
+    return traceValues(parseTrace816(r.data));
+  } catch (e) { return null; }
+}
+
 /* ============================================================
  * 设备操作
  * ============================================================ */
@@ -601,11 +655,17 @@ async function refreshAll() {
       $("volSlider").max = state.maxVol; $("wooferSlider").max = state.maxVol;
     }
 
-    const vol = await readByte(0x0806);
-    if (vol != null) { state.vol = vol; setSliderUi($("volSlider"), vol); }
-    else log("读取主音量失败（放点声音后再刷新试试）");
+    // 主音量：原版从 0x0816 系统跟踪信息取（按当前音源 volumeOfSource）；解析失败再退回 0x0806
+    const tr = await readTrace816();
+    if (tr && tr.vol != null) { state.vol = tr.vol; setSliderUi($("volSlider"), tr.vol); }
+    else {
+      const vol = await readByte(0x0806);
+      if (vol != null) { state.vol = vol; setSliderUi($("volSlider"), vol); }
+      else log("读取主音量失败（放点声音后再刷新试试）");
+    }
 
-    const woofer = await readByte(0x080d, 0xff);
+    // 低音强度：优先 0x0816 Subwoofer 字段（空闲也能读），否则退回 0x080D
+    let woofer = tr && tr.woofer != null ? tr.woofer : await readByte(0x080d, 0xff);
     if (woofer != null) { state.woofer = woofer; setSliderUi($("wooferSlider"), woofer); }
     else log("读取低音强度失败");
 
@@ -643,14 +703,13 @@ async function applyVolume() {
       volPending = false;
       if (!state.connected) return;
       const target = clamp(Math.round(+$("volSlider").value), 0, state.maxVol);
-      const probe = await readByte(0x0806);
-      let cur = probe != null ? probe : state.vol;
-      if (cur < 0) { toast("读不到当前主音量，放点声音后点刷新再试", "warn"); return; }
+      // 原版逻辑：主音量用相对步进 0x0201（00=加大，01=减小）一档一档调到目标值。
+      // 固件在调主音量时会同步带动低音炮档位（差值不变 / 保持音色平衡），这是原版固件的原生行为，不做补偿。
+      const tr = await readTrace816();
+      let cur = tr && tr.vol != null ? tr.vol : await readByte(0x0806);
+      if (cur == null) cur = state.vol;
+      if (cur < 0) { toast("读不到当前主音量，稍后再试", "warn"); return; }
       cur = clamp(cur, 0, state.maxVol);
-
-      // 固件调主音量会把低音炮一起带动；先记下低音炮档位，调完补回，保持独立
-      const wBeforeRaw = await readByte(0x080d, 0xff);
-      const wooferBefore = wBeforeRaw != null ? wBeforeRaw : state.woofer;
 
       const delta = target - cur, steps = Math.abs(delta);
       if (steps > 0) {
@@ -661,27 +720,24 @@ async function applyVolume() {
         }
       }
       await sleep(100);
-      if (wooferBefore >= 0) {
-        const aw = await readByte(0x080d, 0xff);
-        if (aw != null && aw !== wooferBefore) {
-          const diff = wooferBefore - aw;
-          const wstep = diff > 0 ? 0x01 : 0x00;
-          for (let i = 0; i < Math.abs(diff); i++) {
-            const r = await gaia.request(0x080e, [wstep]);
-            if (!r || !r.ok) break;
-          }
-          await sleep(80);
-        }
-      }
-      const after = await readByte(0x0806);
+      const trAfter = await readTrace816();
+      const after = trAfter && trAfter.vol != null ? trAfter.vol : await readByte(0x0806);
+      const noEffect = steps > 0 && after != null && after === cur;
       const shown = after != null ? after : clamp(cur + delta, 0, state.maxVol);
       state.vol = shown;
       setSliderUi($("volSlider"), shown);
-      const aw2 = await readByte(0x080d, 0xff);
-      if (aw2 != null) { state.woofer = aw2; setSliderUi($("wooferSlider"), aw2); }
+      // 低音炮档位随主音量同向变化（原版联动），读回并同步到低音滑块
+      const trW = await readTrace816();
+      const aw = trW && trW.woofer != null ? trW.woofer : await readByte(0x080d, 0xff);
+      if (aw != null) { state.woofer = aw; setSliderUi($("wooferSlider"), aw); }
       hideBanner();
-      log(`主音量 → ${shown}（低音强度保持 ${state.woofer}）`);
-      if (steps > 0) toast(`主音量已调到 ${shown}`, "ok", 1600);
+      if (noEffect) {
+        log(`主音量步进已发送，但音响数值没有变化（当前没有音源/未在放音时固件会忽略音量步进）：${shown}`);
+        toast("音响没有变化：当前没有在放声音，先放点声音再试", "warn", 2600);
+      } else {
+        log(`主音量 → ${shown}（低音炮随动 → ${state.woofer}，差值 ${state.woofer - shown}）`);
+        if (steps > 0) toast(`主音量已调到 ${shown}`, "ok", 1600);
+      }
     } while (volPending);
   } catch (e) { log("设置音量出错：" + e.message); }
   finally { volBusy = false; }
@@ -695,9 +751,10 @@ async function applyWoofer() {
       wooferPending = false;
       if (!state.connected) return;
       const target = clamp(Math.round(+$("wooferSlider").value), 0, state.maxVol);
-      const probe = await readByte(0x080d, 0xff);
-      let cur = probe != null ? probe : state.woofer;
-      if (cur < 0) { toast("读不到当前低音强度，放点声音后点刷新再试", "warn"); return; }
+      const trW = await readTrace816();
+      let cur = trW && trW.woofer != null ? trW.woofer : await readByte(0x080d, 0xff);
+      if (cur == null) cur = state.woofer;
+      if (cur < 0) { toast("读不到当前低音强度，稍后再试", "warn"); return; }
       cur = clamp(cur, 0, state.maxVol);
       const delta = target - cur, steps = Math.abs(delta);
       if (steps > 0) {
@@ -708,12 +765,19 @@ async function applyWoofer() {
         }
       }
       await sleep(100);
-      const after = await readByte(0x080d, 0xff);
+      const trW2 = await readTrace816();
+      const after = trW2 && trW2.woofer != null ? trW2.woofer : await readByte(0x080d, 0xff);
+      const noEffect = steps > 0 && after != null && after === cur;
       const shown = after != null ? after : clamp(cur + delta, 0, state.maxVol);
       state.woofer = shown;
       setSliderUi($("wooferSlider"), shown);
-      log(`低音强度 → ${shown}`);
-      if (steps > 0) toast(`低音强度已调到 ${shown}`, "ok", 1600);
+      if (noEffect) {
+        log(`低音步进已发送，但音响数值没有变化（当前没有音源/未在放音时固件会忽略步进）：${shown}`);
+        toast("音响没有变化：当前没有在放声音，先放点声音再试", "warn", 2600);
+      } else {
+        log(`低音强度 → ${shown}`);
+        if (steps > 0) toast(`低音强度已调到 ${shown}`, "ok", 1600);
+      }
     } while (wooferPending);
   } catch (e) { log("设置低音出错：" + e.message); }
   finally { wooferBusy = false; }
