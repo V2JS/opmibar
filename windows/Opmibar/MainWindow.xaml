@@ -249,7 +249,7 @@
                         <Image Source="Assets/opmibar-64.png" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="opmibar" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextMain}" VerticalAlignment="Center"/>
                         <Border CornerRadius="8" Background="#1B2230" Padding="8,3" Margin="10,4,0,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="TxtAppVersion" Text="v1.5.0" FontSize="12.5" FontWeight="SemiBold" Foreground="#9FB0C7"/>
+                            <TextBlock x:Name="TxtAppVersion" Text="v1.5.1" FontSize="12.5" FontWeight="SemiBold" Foreground="#9FB0C7"/>
                         </Border>
                         <Button x:Name="BtnGithub" Margin="8,0,0,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="在 GitHub 上查看 opmibar 项目" Click="BtnGithub_Click">
                             <Button.Template>

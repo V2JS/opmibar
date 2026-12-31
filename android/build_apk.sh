@@ -35,7 +35,7 @@ rm -rf "$ROOT/gen" && mkdir -p "$ROOT/gen"
   --java "$ROOT/gen" \
   -A "$ROOT/assets" \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.5.0
+  --version-code 1 --version-name 1.5.1
 
 # 2) 编译 Java（--release 8 兼容 Android 旧 API）
 rm -rf "$ROOT/classes" && mkdir -p "$ROOT/classes"

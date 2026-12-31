@@ -89,7 +89,7 @@
 
 ### Windows
 
-1. 从本仓库的 [Releases](../../releases) 下载 `opmibar-v1.5.0-windows-x64.zip`，解压后双击 **`opmibar.exe`**。
+1. 从本仓库的 [Releases](../../releases) 下载 `opmibar-v1.5.1-windows-x64.zip`，解压后双击 **`opmibar.exe`**。
 2. 需要安装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)（开发机上已装好）。
 3. 先在 Windows「蓝牙和其他设备」里配对并连接「小米家庭音响」，再打开 opmibar；右上角显示绿色「已连接」即可使用。
 
@@ -97,7 +97,7 @@
 
 ### Android
 
-1. 从 [Releases](../../releases) 下载 `opmibar-v1.5.0-android.apk` 安装（或按下方说明自行构建）。
+1. 从 [Releases](../../releases) 下载 `opmibar-v1.5.1-android.apk` 安装（或按下方说明自行构建）。
 2. 先在手机系统蓝牙设置里与「小米家庭音响」配对（若搜不到，先在电脑端 opmibar 里关闭私人模式）。
 3. 打开 opmibar，首次启动会请求「附近设备 / 蓝牙」权限，允许后点设备卡片选择已配对的音响，点「连接」。
    设备列表会**自动刷新**：在系统蓝牙里新配对音响后无需重开 App（配对完成广播、切回 App 以及未连接时的定时轮询都会更新列表并自动选中「小米家庭音响」）。

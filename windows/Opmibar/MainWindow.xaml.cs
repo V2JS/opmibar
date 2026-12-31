@@ -76,7 +76,7 @@ public partial class MainWindow : Window
         EqCurve.BandDragCompleted += OnCurveBandDragDone;
 
         var appVer = Assembly.GetExecutingAssembly().GetName().Version;
-        TxtAppVersion.Text = "v" + (appVer != null ? appVer.ToString(3) : "1.5.0");
+        TxtAppVersion.Text = "v" + (appVer != null ? appVer.ToString(3) : "1.5.1");
 
         _client.Log += AppendLog;
         _client.ConnectionChanged += OnConnectionChanged;
@@ -394,9 +394,9 @@ public partial class MainWindow : Window
             var safety = await _client.RequestAsync(0x080A);
             if (safety != null && safety.Ok && safety.Data.Length >= 1) ChkPrivate.IsChecked = safety.Data[0] != 0;
 
-            // 8) 低音炮连接提示音 0x0811
+            // 8) 低音炮连接提示音 0x0811（原版语义：返回 mute 标志，1=提示音关闭，0=开启）
             var tone = await _client.RequestAsync(0x0811);
-            if (tone != null && tone.Ok && tone.Data.Length >= 1) ChkTone.IsChecked = tone.Data[0] != 0;
+            if (tone != null && tone.Ok && tone.Data.Length >= 1) ChkTone.IsChecked = tone.Data[0] == 0;
         }
         catch (Exception ex)
         {
@@ -1090,7 +1090,7 @@ public partial class MainWindow : Window
         bool on = ChkTone.IsChecked == true;
         try
         {
-            var r = await _client.RequestAsync(0x0810, new[] { (byte)(on ? 1 : 0) });
+            var r = await _client.RequestAsync(0x0810, new[] { (byte)(on ? 0 : 1) });
             if (r == null || !r.Ok)
             {
                 ChkTone.IsChecked = !on;
@@ -1100,7 +1100,7 @@ public partial class MainWindow : Window
                 return;
             }
             var chk = await _client.RequestAsync(0x0811);
-            if (chk != null && chk.Ok && chk.Data.Length >= 1) ChkTone.IsChecked = chk.Data[0] != 0;
+            if (chk != null && chk.Ok && chk.Data.Length >= 1) ChkTone.IsChecked = chk.Data[0] == 0;
         }
         catch (Exception ex) { AppendLog("设置提示音出错：" + ex.Message); }
     }
