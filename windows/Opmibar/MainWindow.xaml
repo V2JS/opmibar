@@ -361,7 +361,6 @@
                                        Text="开启后，没和音响配对过的手机/设备搜不到它（已配对的这台电脑不受影响）。音箱上同时按「播放/暂停 + 下一曲」也能开关。"/>
                             <Border Height="1" Background="#222A38" Margin="0,16,0,16"/>
                             <CheckBox x:Name="ChkTone" Style="{StaticResource ToggleSwitch}" Content="低音炮连接提示音" Click="ChkTone_Click"/>
-                            <TextBlock Style="{StaticResource Hint}" Margin="66,8,0,0" Text="低音炮连上音响时，音响会“叮”一声提示。"/>
                         </StackPanel>
                     </Border>
 
@@ -376,7 +375,7 @@
                             </WrapPanel>
                             <Border Height="1" Background="#222A38" Margin="0,10,0,12"/>
                             <TextBlock Style="{StaticResource Hint}"
-                                       Text="固件升级：刷写需要专用 .dfu 固件包，刷坏会让音响变砖，本工具暂只提供查看版本，不提供刷写。"/>
+                                       Text="音箱失联可以尝试长按播放键重置音箱。"/>
                         </StackPanel>
                     </Border>
                 </Grid>
