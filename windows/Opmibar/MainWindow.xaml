@@ -248,6 +248,28 @@
                     <StackPanel Orientation="Horizontal">
                         <Image Source="Assets/opmibar-64.png" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="opmibar" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextMain}" VerticalAlignment="Center"/>
+                        <Border CornerRadius="8" Background="#1B2230" Padding="8,3" Margin="10,4,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtAppVersion" Text="v1.5.0" FontSize="12.5" FontWeight="SemiBold" Foreground="#9FB0C7"/>
+                        </Border>
+                        <Button x:Name="BtnGithub" Margin="8,0,0,0" VerticalAlignment="Center" Cursor="Hand" ToolTip="在 GitHub 上查看 opmibar 项目" Click="BtnGithub_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Width="34" Height="34" CornerRadius="17" Background="#1B2230">
+                                        <Viewbox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Path Width="16" Height="16" Fill="#C9D1DE" Data="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                                        </Viewbox>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#2A3344"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </StackPanel>
                     <TextBlock x:Name="TxtDevice" Text="小米家庭音响电脑控制台  ·  10:48:B1:57:09:EF  ·  蓝牙 GAIA 直连" Style="{StaticResource Hint}" Margin="17,4,0,0"/>
                 </StackPanel>

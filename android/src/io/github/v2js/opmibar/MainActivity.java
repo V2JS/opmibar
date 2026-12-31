@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         web.addJavascriptInterface(new Bridge(this), "opmibar");
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new LinkWebViewClient(this));
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
         web.loadUrl("file:///android_asset/www/index.html");

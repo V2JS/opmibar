@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -73,6 +75,9 @@ public partial class MainWindow : Window
         EqCurve.BandDragging += OnCurveBandDragging;
         EqCurve.BandDragCompleted += OnCurveBandDragDone;
 
+        var appVer = Assembly.GetExecutingAssembly().GetName().Version;
+        TxtAppVersion.Text = "v" + (appVer != null ? appVer.ToString(3) : "1.5.0");
+
         _client.Log += AppendLog;
         _client.ConnectionChanged += OnConnectionChanged;
 
@@ -82,6 +87,15 @@ public partial class MainWindow : Window
         _curveTimer.Tick += CurveTimer_Tick;
 
         BuildChips();
+    }
+
+    void BtnGithub_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("https://github.com/V2JS/opmibar") { UseShellExecute = true });
+        }
+        catch (Exception ex) { AppendLog("打开 GitHub 失败：" + ex.Message); }
     }
 
     // ---------- 启动 ----------
@@ -255,6 +269,11 @@ public partial class MainWindow : Window
             AppendLog("连接失败：" + ex.Message);
             TxtConn.Text = "连接失败";
             TxtConn.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x8E, 0x86));
+            // 截图/自检等无人值守模式不弹窗（否则连不上音响时会一直等用户点确定）
+            bool headless = Array.IndexOf(Environment.GetCommandLineArgs(), "--shot") >= 0
+                         || Array.IndexOf(Environment.GetCommandLineArgs(), "--selftest") >= 0
+                         || Array.IndexOf(Environment.GetCommandLineArgs(), "--dialog-shot") >= 0;
+            if (headless) return;
             // 等主界面先渲染出来，避免启动时首次连接失败、弹窗后面是一片白
             await Task.Delay(180);
             AppDialog.Show(this, "连接音箱失败",
