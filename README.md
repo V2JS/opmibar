@@ -19,7 +19,11 @@
 
 ![Windows 客户端](docs/images/screenshot-windows.png)
 
-**Android / Linux / macOS 共用界面（Web UI，下图以演示模式渲染）**
+**Android 真机实测（小米手机，Android 17）**
+
+<img src="docs/images/screenshot-android.png" width="300" alt="opmibar Android 真机">
+
+**Linux / macOS 共用界面（Web UI，下图以演示模式渲染）**
 
 <img src="docs/images/screenshot-mobile.png" width="420" alt="opmibar web UI">
 
@@ -30,13 +34,13 @@
 | 平台 | 目录 | 技术栈 | 状态 |
 |---|---|---|---|
 | **Windows** | `windows/Opmibar/` | C# / .NET 8 / WPF，WinRT 蓝牙 RFCOMM | ✅ 已真机验证（截图即真实设备） |
-| **Android** | `android/` | 原生 Java + WebView（复用 `web/index.html`），`BluetoothSocket` RFCOMM | ✅ 已可构建出可安装 APK（见 Releases）；界面与协议逻辑已在模拟设备上验证 |
+| **Android** | `android/` | 原生 Java + WebView（复用 `web/index.html`），`BluetoothSocket` RFCOMM | ✅ 已在真机（小米手机 / Android 17，固件 v5.1.2 音响）安装实测：连接、读取状态、拖动滑块与 EQ 曲线写入均正常（见截图） |
 | **Linux** | `linux-macos/opmibar.py` | Python 3 标准库（`AF_BLUETOOTH` RFCOMM）+ 浏览器界面 | ⚠️ 代码已写好，开发机为 Windows，**尚未在 Linux 实机验证** |
 | **macOS** | `linux-macos/opmibar.py` | 同上，蓝牙走 PyObjC IOBluetooth（或 `--serial` 串口） | ⚠️ 实验性，尚未在 macOS 实机验证 |
 | **共用界面** | `web/index.html` | 原生 HTML/CSS/JS（单文件，无依赖） | 已用 Edge 无头渲染 + 模拟设备测试（`?mock=1`） |
 
 > 说明：本项目的逆向、协议验证和 Windows 客户端都是在一台 Windows 电脑 + 真实小米家庭音响（MAC `10:48:B1:57:09:EF`，固件 5.1.2）上完成的。
-> Android 的蓝牙代码使用与 Windows 版相同的 GAIA 服务 UUID，理论上通用，但手头没有可用的真机连接测试；Linux / macOS 同理。
+> Android 客户端已在小米手机（Android 17）上连接真实音响实测通过；Linux / macOS 因开发机是 Windows，尚未实机验证。
 > 如果你在对应平台发现问题，欢迎提 Issue / PR。
 
 ---
